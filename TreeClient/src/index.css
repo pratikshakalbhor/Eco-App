@@ -16,6 +16,8 @@
   --eco-warn-text: #92400E;
   --eco-border: #DDE6E0;
   --eco-tint: #EAF3EC;
+  --eco-mint: #CFE8D5;
+  --eco-mint-muted: #9CCBAE;
 }
 
 @theme {
@@ -32,6 +34,8 @@
   --color-eco-warn-text: #92400E;
   --color-eco-border: #DDE6E0;
   --color-eco-tint: #EAF3EC;
+  --color-eco-mint: #CFE8D5;
+  --color-eco-mint-muted: #9CCBAE;
 }
 
 * {
@@ -40,7 +44,7 @@
 }
 
 body {
-  background-color: var(--eco-bg);
+  background-color: var(--eco-tint);
   color: var(--eco-ink);
 }
 
@@ -55,7 +59,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--eco-bg);
+  background: var(--eco-tint);
 }
 
 ::-webkit-scrollbar-thumb {

@@ -8,7 +8,7 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-eco-bg text-eco-ink overflow-hidden">
+    <div className="flex h-screen bg-eco-tint text-eco-ink overflow-hidden">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
@@ -42,7 +42,7 @@ const Layout = () => {
         </header>
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-eco-bg p-4 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-eco-tint p-4 lg:p-8">
           <Outlet />
         </main>
       </div>

@@ -55,15 +55,15 @@ const Navbar = () => {
     <div className="flex items-center gap-6 relative" ref={dropdownRef}>
       
       {/* ── Carbon Balance Quick View ─────────────────────────────────── */}
-      <div className="hidden md:flex items-center gap-3 px-6 py-2.5 bg-eco-tint border border-eco-border rounded-2xl group hover:bg-eco-bg transition-all cursor-pointer shadow-sm">
-        <div className="w-8 h-8 bg-eco-deep rounded-xl flex items-center justify-center text-eco-lime shadow-lg shadow-eco-deep/20">
+      <div className="hidden md:flex items-center gap-3 px-6 py-2.5 bg-eco-deep border border-eco-deep-hover rounded-2xl group hover:bg-eco-deep-hover transition-all cursor-pointer shadow-sm">
+        <div className="w-8 h-8 bg-eco-deep-hover rounded-xl flex items-center justify-center text-eco-lime shadow-lg shadow-eco-deep/20 border border-eco-lime/20">
           <Coins className="w-4 h-4" />
         </div>
         <div>
-          <p className="text-[9px] font-black text-eco-link uppercase tracking-widest leading-none mb-1">Balance</p>
+          <p className="text-[9px] font-black text-white uppercase tracking-widest leading-none mb-1">Balance</p>
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-black text-eco-ink tabular-nums">{balance?.available?.toFixed(3) || '0.000'}</span>
-            <span className="text-[9px] font-black text-eco-link uppercase">ECO</span>
+            <span className="text-sm font-black text-eco-lime tabular-nums">{balance?.available?.toFixed(3) || '0.000'}</span>
+            <span className="text-[9px] font-black text-white uppercase">ECO</span>
           </div>
         </div>
       </div>
@@ -74,13 +74,13 @@ const Navbar = () => {
           onClick={() => setShowNotifications(!showNotifications)}
           className={`flex items-center justify-center w-12 h-12 rounded-2xl border transition-all relative ${
             showNotifications 
-              ? 'bg-eco-tint text-eco-deep border-eco-link/30' 
-              : 'bg-eco-bg border-eco-border text-eco-muted hover:bg-eco-tint hover:text-eco-deep'
+              ? 'bg-eco-deep-hover text-eco-lime border-eco-lime ring-2 ring-eco-lime/40' 
+              : 'bg-eco-deep border-eco-deep-hover text-white hover:bg-eco-deep-hover hover:text-eco-lime'
           }`}
         >
           <Bell className="w-5 h-5" />
           {unseenCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-eco-deep border-2 border-white rounded-full flex items-center justify-center text-[9px] font-black text-eco-lime shadow-lg animate-pulse">
+            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-eco-lime border-2 border-eco-deep rounded-full flex items-center justify-center text-[9px] font-black text-eco-deep shadow-lg animate-pulse">
               {unseenCount}
             </span>
           )}
@@ -142,7 +142,7 @@ const Navbar = () => {
       {/* ── Logout Button ─────────────────────────────────────────────── */}
       <button
         onClick={handleLogout}
-        className="flex items-center justify-center w-12 h-12 rounded-2xl bg-eco-bg border border-eco-border text-eco-muted hover:bg-red-50 hover:text-eco-danger-text hover:border-eco-danger/30 transition-all"
+        className="flex items-center justify-center w-12 h-12 rounded-2xl bg-eco-deep border border-eco-deep-hover text-white hover:bg-eco-deep-hover hover:text-eco-lime transition-all"
         title="Logout"
       >
         <LogOut className="w-5 h-5" />

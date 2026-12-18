@@ -62,7 +62,7 @@ export default function EcoChainDashboard() {
   const loading = isStatsLoading || isTreesLoading;
 
   return (
-    <div className="min-h-screen bg-eco-bg py-8 px-6 lg:px-10">
+    <div className="min-h-screen bg-eco-tint py-8 px-6 lg:px-10">
       <div className="max-w-[1100px] mx-auto space-y-10">
 
         {loading ? (
@@ -200,7 +200,7 @@ const MetricCard = ({ title, value, icon: Icon, accent = 'emerald', decimals = 0
     teal: 'bg-eco-tint text-eco-link',
     sky: 'bg-eco-lime/40 text-eco-deep',
     rose: 'bg-red-50 text-eco-danger-text',
-    slate: 'bg-eco-bg text-eco-muted',
+    slate: 'bg-eco-tint text-eco-muted',
   };
   return (
     <div className="bg-white rounded-2xl p-5 border border-eco-border shadow-sm">
