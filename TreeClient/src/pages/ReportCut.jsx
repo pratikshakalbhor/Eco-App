@@ -148,24 +148,24 @@ export default function ReportCut() {
   };
 
   if (isLoading) return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <Loader2 className="w-10 h-10 text-emerald-500 animate-spin" />
+    <div className="min-h-screen flex items-center justify-center bg-eco-tint">
+      <Loader2 className="w-10 h-10 text-eco-deep animate-spin" />
     </div>
   );
 
   if (success) return (
-    <div className="min-h-screen flex items-center justify-center bg-amber-50 px-6">
+    <div className="min-h-screen flex items-center justify-center bg-eco-tint px-6">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white rounded-[3rem] p-16 text-center max-w-lg w-full shadow-2xl border border-amber-100"
+        className="bg-white rounded-[3rem] p-16 text-center max-w-lg w-full shadow-2xl border border-eco-border"
       >
-        <div className="w-20 h-20 bg-amber-100 rounded-3xl flex items-center justify-center mx-auto mb-8">
-          <CheckCircle2 className="w-10 h-10 text-amber-600" />
+        <div className="w-20 h-20 bg-eco-deep rounded-3xl flex items-center justify-center mx-auto mb-8">
+          <CheckCircle2 className="w-10 h-10 text-eco-lime" />
         </div>
-        <h1 className="text-3xl font-black text-slate-900 mb-3">Report Submitted</h1>
-        <p className="text-slate-500 mb-2">Tree cut reported successfully.</p>
-        <p className="text-slate-500 text-sm">
+        <h1 className="text-3xl font-black text-eco-ink mb-3">Report Submitted</h1>
+        <p className="text-eco-muted mb-2">Tree cut reported successfully.</p>
+        <p className="text-eco-muted text-sm">
           Your carbon credits have been <strong>frozen</strong> pending admin confirmation.
           You'll be redirected shortly…
         </p>
@@ -174,49 +174,53 @@ export default function ReportCut() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fdf9f4] py-12 px-6 lg:px-16">
+    <div className="min-h-screen bg-eco-tint py-12 px-6 lg:px-16">
       <div className="max-w-2xl mx-auto space-y-8">
 
         {/* Back */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-400 hover:text-amber-600 transition-colors text-[10px] font-black uppercase tracking-widest"
+          className="flex items-center gap-2 text-eco-muted hover:text-eco-deep transition-colors text-[10px] font-black uppercase tracking-widest"
         >
           <ChevronLeft className="w-4 h-4" />
           Back
         </button>
 
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-3 bg-amber-100 rounded-2xl">
-              <Axe className="w-6 h-6 text-amber-700" />
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-3xl bg-gradient-to-br from-eco-deep via-eco-deep-hover to-eco-deep p-8 text-white shadow-xl"
+        >
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-amber-400/20 border border-amber-300/30 rounded-2xl">
+              <Axe className="w-6 h-6 text-[#FCD34D]" />
             </div>
             <div>
-              <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest">Tree Cut Report</p>
-              <h1 className="text-3xl font-black text-slate-900">Report Tree Cut</h1>
+              <p className="text-[10px] font-black text-eco-lime uppercase tracking-widest">Tree Cut Report</p>
+              <h1 className="text-3xl font-black text-white">Report Tree Cut</h1>
             </div>
           </div>
         </motion.div>
 
         {/* Tree Context Card */}
         {tree && (
-          <div className="flex items-center gap-5 bg-white border border-amber-100 rounded-3xl p-5 shadow-sm">
+          <div className="flex items-center gap-5 bg-white border border-eco-border rounded-3xl p-5 shadow-sm">
             <img
               src={cleanImageUrl(tree.image_url)}
               className="w-16 h-16 rounded-2xl object-cover shrink-0"
               alt={tree.species}
             />
             <div>
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{tree.tree_id}</p>
-              <h3 className="text-lg font-black text-slate-900">{tree.species}</h3>
-              <div className="flex items-center gap-1.5 text-slate-400 mt-1">
+              <p className="text-[9px] font-black text-eco-muted uppercase tracking-widest mb-1">{tree.tree_id}</p>
+              <h3 className="text-lg font-black text-eco-ink">{tree.species}</h3>
+              <div className="flex items-center gap-1.5 text-eco-muted mt-1">
                 <MapPin className="w-3 h-3" />
                 <span className="text-[10px] font-bold">{tree.location || 'Unknown location'}</span>
               </div>
             </div>
             <div className="ml-auto">
-              <span className="text-[9px] font-black bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full uppercase">
+              <span className="text-[9px] font-black bg-eco-tint text-eco-link border border-eco-border px-3 py-1.5 rounded-full uppercase">
                 Currently Verified
               </span>
             </div>
@@ -224,11 +228,11 @@ export default function ReportCut() {
         )}
 
         {/* ⚠ Warning Banner */}
-        <div className="flex items-start gap-4 bg-amber-50 border border-amber-200 rounded-3xl p-6">
-          <AlertTriangle className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-4 bg-amber-50 border border-eco-warn/50 rounded-3xl p-6">
+          <AlertTriangle className="w-6 h-6 text-eco-warn-text shrink-0 mt-0.5" />
           <div>
-            <p className="font-black text-amber-800 text-sm mb-1">Important Notice</p>
-            <p className="text-amber-700 text-xs leading-relaxed">
+            <p className="font-black text-eco-warn-text text-sm mb-1">Important Notice</p>
+            <p className="text-eco-warn-text text-xs leading-relaxed">
               Reporting a tree cut will <strong>freeze all carbon credits</strong> for this tree pending admin review.
               False reports may result in account penalties.
             </p>
@@ -240,11 +244,11 @@ export default function ReportCut() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleSubmit}
-          className="bg-white rounded-[3rem] p-10 border border-slate-100 shadow-xl shadow-slate-900/5 space-y-8"
+          className="bg-white rounded-[3rem] p-10 border border-eco-border shadow-sm space-y-8"
         >
           {/* Reason */}
           <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+            <label className="block text-[10px] font-black text-eco-muted uppercase tracking-widest mb-3">
               Reason for Cutting *
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -255,8 +259,8 @@ export default function ReportCut() {
                   onClick={() => setForm(f => ({ ...f, reason: r.value }))}
                   className={`p-4 rounded-2xl border-2 text-left transition-all text-sm font-bold ${
                     form.reason === r.value
-                      ? 'border-amber-500 bg-amber-50 text-amber-800'
-                      : 'border-slate-100 text-slate-600 hover:border-amber-300'
+                      ? 'border-eco-warn bg-amber-50 text-eco-warn-text'
+                      : 'border-eco-border text-eco-ink hover:border-eco-warn/60'
                   }`}
                 >
                   {r.label}
@@ -267,7 +271,7 @@ export default function ReportCut() {
 
           {/* Cut Date */}
           <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+            <label className="block text-[10px] font-black text-eco-muted uppercase tracking-widest mb-3">
               <Calendar className="inline w-3.5 h-3.5 mr-1" />
               Cut Date *
             </label>
@@ -276,28 +280,28 @@ export default function ReportCut() {
               value={form.cut_date}
               max={new Date().toISOString().split('T')[0]}
               onChange={(e) => setForm(f => ({ ...f, cut_date: e.target.value }))}
-              className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-5 text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="w-full h-14 bg-eco-bg border border-eco-border rounded-2xl px-5 text-eco-ink font-bold focus:outline-none focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20"
             />
           </div>
 
           {/* Evidence Photo */}
           <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+            <label className="block text-[10px] font-black text-eco-muted uppercase tracking-widest mb-3">
               <CloudUpload className="inline w-3.5 h-3.5 mr-1" />
               Photo Evidence *
             </label>
-            <label className="flex flex-col items-center justify-center w-full h-44 bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:border-amber-400 hover:bg-amber-50 transition-all">
+            <label className="flex flex-col items-center justify-center w-full h-44 bg-eco-bg border-2 border-dashed border-eco-border rounded-3xl cursor-pointer hover:border-eco-warn hover:bg-amber-50/40 transition-all">
               {evidenceFile ? (
                 <div className="text-center">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                  <p className="text-sm font-black text-slate-700">{evidenceFile.name}</p>
-                  <p className="text-xs text-slate-400 mt-1">Click to change</p>
+                  <CheckCircle2 className="w-8 h-8 text-eco-link mx-auto mb-2" />
+                  <p className="text-sm font-black text-eco-ink">{evidenceFile.name}</p>
+                  <p className="text-xs text-eco-muted mt-1">Click to change</p>
                 </div>
               ) : (
                 <div className="text-center">
-                  <CloudUpload className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                  <p className="text-sm font-bold text-slate-500">Upload evidence photo</p>
-                  <p className="text-xs text-slate-300 mt-1">JPG, PNG, WEBP</p>
+                  <CloudUpload className="w-10 h-10 text-eco-muted/60 mx-auto mb-3" />
+                  <p className="text-sm font-bold text-eco-ink">Upload evidence photo</p>
+                  <p className="text-xs text-eco-muted mt-1">JPG, PNG, WEBP</p>
                 </div>
               )}
               <input type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
@@ -306,7 +310,7 @@ export default function ReportCut() {
 
           {/* Description */}
           <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+            <label className="block text-[10px] font-black text-eco-muted uppercase tracking-widest mb-3">
               Description (Optional)
             </label>
             <textarea
@@ -315,39 +319,39 @@ export default function ReportCut() {
               maxLength={500}
               rows={4}
               placeholder="Provide any additional context about the cutting..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-5 text-slate-700 font-medium text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="w-full bg-eco-bg border border-eco-border rounded-2xl p-5 text-eco-ink font-medium text-sm resize-none focus:outline-none focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20"
             />
-            <p className="text-[10px] text-slate-300 text-right mt-1">{form.description.length}/500</p>
+            <p className="text-[10px] text-eco-muted text-right mt-1">{form.description.length}/500</p>
           </div>
 
           {/* GPS Confirmation */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+          <div className="bg-eco-bg border border-eco-border rounded-2xl p-5">
             <div className="flex items-center justify-between mb-4">
                <div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">GPS Confirmation *</p>
-                  <p className="text-[10px] text-slate-500 font-medium">Verify your current location</p>
+                  <p className="text-[10px] font-black text-eco-muted uppercase tracking-widest leading-none mb-1">GPS Confirmation *</p>
+                  <p className="text-[10px] text-eco-muted font-medium">Verify your current location</p>
                </div>
                <button 
                   type="button" 
                   onClick={captureLocation}
-                  className="bg-white border border-slate-200 px-4 py-2 rounded-xl text-[9px] font-black uppercase text-amber-600 hover:border-amber-400 transition-all"
+                  className="bg-white border border-eco-border px-4 py-2 rounded-xl text-[9px] font-black uppercase text-eco-warn-text hover:border-eco-warn transition-all"
                >
                   Auto-Capture
                </button>
             </div>
             {form.latitude ? (
-               <div className="flex items-center gap-3 text-emerald-600">
-                  <div className="p-2 bg-emerald-100 rounded-lg">
+               <div className="flex items-center gap-3 text-eco-link">
+                  <div className="p-2 bg-eco-tint border border-eco-border rounded-lg">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
                     <p className="text-xs font-black tabular-nums">{form.latitude.toFixed(6)}, {form.longitude.toFixed(6)}</p>
-                    <p className="text-[9px] font-bold uppercase opacity-70">Location Captured Successfully</p>
+                    <p className="text-[9px] font-bold uppercase opacity-80">Location Captured Successfully</p>
                   </div>
                </div>
             ) : (
-               <div className="flex items-center gap-3 text-slate-400">
-                  <div className="p-2 bg-slate-100 rounded-lg">
+               <div className="flex items-center gap-3 text-eco-muted">
+                  <div className="p-2 bg-eco-tint rounded-lg">
                     <Navigation className="w-4 h-4" />
                   </div>
                   <p className="text-[10px] font-bold uppercase">Location Not Yet Captured</p>
@@ -356,16 +360,16 @@ export default function ReportCut() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-3 bg-rose-50 border border-rose-100 rounded-2xl p-4">
-              <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0" />
-              <p className="text-sm font-bold text-rose-600">{error}</p>
+            <div className="flex items-center gap-3 bg-red-50 border border-eco-danger/30 rounded-2xl p-4">
+              <ShieldAlert className="w-5 h-5 text-eco-danger-text shrink-0" />
+              <p className="text-sm font-bold text-eco-danger-text">{error}</p>
             </div>
           )}
 
           <Button
             type="submit"
             disabled={submitting || uploading}
-            className="w-full h-16 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-amber-200 disabled:opacity-60"
+            className="w-full h-16 bg-eco-danger hover:bg-red-700 text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-sm disabled:opacity-60"
           >
             {uploading ? 'Uploading Evidence...' : submitting ? 'Submitting Report...' : (
               <span className="flex items-center gap-2 justify-center">
