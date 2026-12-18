@@ -85,4 +85,33 @@ describe('Login Page', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/');
     });
   });
+
+  it.each([
+    ['domain_mismatch', /domain does not match/i],
+    ['chain_id_mismatch', /wrong blockchain network/i],
+    ['uri_mismatch', /api url does not match/i],
+    ['message_expired', /request expired/i],
+    ['nonce_invalid_or_expired', /challenge expired or was already used/i],
+    ['signature_invalid', /signature could not be verified/i],
+    ['address_mismatch', /address mismatch/i],
+  ])('displays a readable error message for %s', async (code, expectedPattern) => {
+    mockLogin.mockRejectedValueOnce({
+      response: {
+        status: 401,
+        data: { code, error: 'backend message' },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /connect metamask/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(expectedPattern)).toBeInTheDocument();
+    });
+  });
 });

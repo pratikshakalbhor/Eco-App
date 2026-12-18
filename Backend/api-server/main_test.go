@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -59,5 +60,28 @@ func TestConfigureTrustedProxies(t *testing.T) {
 	t.Setenv("TRUSTED_PROXIES", "not-an-ip-or-cidr")
 	if err := configureTrustedProxies(gin.New()); err == nil {
 		t.Fatal("expected error for invalid TRUSTED_PROXIES entry")
+	}
+}
+
+func TestFormatSIWEConfigLog(t *testing.T) {
+	t.Setenv("SIWE_DOMAIN", "app.ecochain.example")
+	t.Setenv("SIWE_URI", "https://api.ecochain.example")
+	t.Setenv("CHAIN_ID", "11155111")
+
+	got := formatSIWEConfigLog()
+	for _, want := range []string{
+		`SIWE_DOMAIN="app.ecochain.example"`,
+		`SIWE_URI="https://api.ecochain.example"`,
+		`CHAIN_ID="11155111"`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("expected %q in %q", want, got)
+		}
+	}
+
+	t.Setenv("SIWE_URI", "")
+	gotUnset := formatSIWEConfigLog()
+	if !strings.Contains(gotUnset, "SIWE_URI=\"(unset: any valid http/https URI allowed)\"") {
+		t.Fatalf("expected unset SIWE_URI indicator, got %q", gotUnset)
 	}
 }

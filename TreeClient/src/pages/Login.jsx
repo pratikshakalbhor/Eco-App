@@ -5,6 +5,31 @@ import { useAuth } from "../hooks/authContext";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 
+const AUTH_ERROR_MESSAGES = {
+  domain_mismatch: "Sign-in domain does not match server configuration. Check VITE_SIWE_DOMAIN / SIWE_DOMAIN.",
+  chain_id_mismatch: "Wrong blockchain network selected for sign-in. Switch to the configured network and try again.",
+  uri_mismatch: "Sign-in API URL does not match server configuration. Check VITE_API_URL / SIWE_URI.",
+  message_expired: "Sign-in request expired. Please connect again and sign within 5 minutes.",
+  nonce_invalid_or_expired: "Sign-in challenge expired or was already used. Please try connecting again.",
+  signature_invalid: "Wallet signature could not be verified. Please try signing again.",
+  address_mismatch: "Wallet address mismatch. Keep the same MetaMask account active while signing in.",
+  message_invalid: "Sign-in message format was rejected by the server.",
+};
+
+function getLoginErrorMessage(err) {
+  if (err.message?.includes("MetaMask is not detected") || err.message?.includes("No wallet connected")) {
+    return err.message;
+  }
+  if (err.code === "ERR_NETWORK" || !err.response) {
+    return "Backend server is unreachable. Please ensure the API is running at " + import.meta.env.VITE_API_URL;
+  }
+  const code = err.response?.data?.code;
+  if (code && AUTH_ERROR_MESSAGES[code]) {
+    return AUTH_ERROR_MESSAGES[code];
+  }
+  return err.response?.data?.error || err.message || "Failed to connect wallet. Ensure MetaMask is installed and unlocked.";
+}
+
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -21,14 +46,8 @@ export default function Login() {
       await login();
       navigate("/");
     } catch (err) {
-      console.error("Login Error:", err);
-      if (err.message?.includes("MetaMask is not detected") || err.message?.includes("No wallet connected")) {
-        setError(err.message);
-      } else if (err.code === "ERR_NETWORK" || !err.response) {
-        setError("Backend server is unreachable. Please ensure the API is running at " + import.meta.env.VITE_API_URL);
-      } else {
-        setError(err.response?.data?.error || err.message || "Failed to connect wallet. Ensure MetaMask is installed and unlocked.");
-      }
+      console.error("Login Error:", err.response?.data?.code || err.message);
+      setError(getLoginErrorMessage(err));
     } finally {
       connectingRef.current = false;
       setIsConnecting(false);

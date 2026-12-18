@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -636,6 +637,139 @@ func TestUpdateUserRole_InvalidatesRoleCacheImmediately(t *testing.T) {
 	r.ServeHTTP(w3, req3)
 	if w3.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 immediately after role demotion, got %d", w3.Code)
+	}
+}
+
+func TestVerifySignature_ErrorCodesAndSafeLogging(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	key, addr := newSigner(t)
+	_, otherAddr := newSigner(t)
+
+	// Capture log output and restore on exit.
+	var logBuf bytes.Buffer
+	prevOut := log.Writer()
+	log.SetOutput(&logBuf)
+	t.Cleanup(func() { log.SetOutput(prevOut) })
+
+	issuedAt := time.Now().Add(-time.Minute)
+	expiration := issuedAt.Add(10 * time.Minute)
+	nonce := "secret-nonce-value-9911"
+	createUserWithNonce(t, db, addr, nonce)
+
+	buildMsg := func(domain, msgAddr, uri, chainID, msgNonce string, iat, exp time.Time) string {
+		return strings.Join([]string{
+			domain + " wants you to sign in with your Ethereum account:",
+			msgAddr,
+			"",
+			"URI: " + uri,
+			"Version: 1",
+			"Chain ID: " + chainID,
+			"Nonce: " + msgNonce,
+			"Issued At: " + iat.UTC().Format(time.RFC3339),
+			"Expiration Time: " + exp.UTC().Format(time.RFC3339),
+		}, "\n")
+	}
+
+	cases := []struct {
+		name         string
+		expectedCode string
+		makePayload  func() (string, string, string)
+	}{
+		{
+			name:         "domain_mismatch",
+			expectedCode: "domain_mismatch",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg("wrong.example", addr, siweURI, siweChain, nonce, issuedAt, expiration)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "chain_id_mismatch",
+			expectedCode: "chain_id_mismatch",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg(siweDomain, addr, siweURI, "1", nonce, issuedAt, expiration)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "uri_mismatch",
+			expectedCode: "uri_mismatch",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg(siweDomain, addr, "https://wrong.example", siweChain, nonce, issuedAt, expiration)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "message_expired",
+			expectedCode: "message_expired",
+			makePayload: func() (string, string, string) {
+				past := time.Now().Add(-10 * time.Minute)
+				msg := buildMsg(siweDomain, addr, siweURI, siweChain, nonce, past.Add(-time.Hour), past)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "nonce_invalid_or_expired",
+			expectedCode: "nonce_invalid_or_expired",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg(siweDomain, addr, siweURI, siweChain, "wrong-nonce-value", issuedAt, expiration)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "address_mismatch",
+			expectedCode: "address_mismatch",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg(siweDomain, otherAddr, siweURI, siweChain, nonce, issuedAt, expiration)
+				return addr, signSiwe(t, key, msg), msg
+			},
+		},
+		{
+			name:         "signature_invalid",
+			expectedCode: "signature_invalid",
+			makePayload: func() (string, string, string) {
+				msg := buildMsg(siweDomain, addr, siweURI, siweChain, nonce, issuedAt, expiration)
+				otherKey, _ := newSigner(t)
+				return addr, signSiwe(t, otherKey, msg), msg
+			},
+		},
+	}
+
+	r := authRouter()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logBuf.Reset()
+			reqAddr, sig, msg := tc.makePayload()
+			w := postVerify(t, r, reqAddr, sig, msg)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
+			}
+
+			var resp struct {
+				Code  string `json:"code"`
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("failed to decode JSON error response: %v", err)
+			}
+			if resp.Code != tc.expectedCode {
+				t.Fatalf("expected code %q, got %q (body: %s)", tc.expectedCode, resp.Code, w.Body.String())
+			}
+			if resp.Error == "" {
+				t.Fatalf("expected non-empty error message")
+			}
+
+			logged := logBuf.String()
+			if !strings.Contains(logged, "code="+tc.expectedCode) {
+				t.Errorf("expected log to contain code=%s, got %q", tc.expectedCode, logged)
+			}
+			for _, secret := range []string{sig, nonce, "wrong-nonce-value", "wants you to sign in"} {
+				if strings.Contains(logged, secret) {
+					t.Errorf("log leaked sensitive value %q: %q", secret, logged)
+				}
+			}
+		})
 	}
 }
 

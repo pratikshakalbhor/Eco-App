@@ -182,10 +182,21 @@ func parseSiweMessage(msg string) (siweMessage, bool) {
 			s.Expiration = value
 		}
 	}
-	if s.Domain == "" || !validAddress(s.Address) || s.URI == "" || s.Version == "" || s.ChainID == "" || s.Nonce == "" || s.IssuedAt == "" || s.Expiration == "" {
+	if s.Domain == "" || s.Address == "" || s.URI == "" || s.Version == "" || s.ChainID == "" || s.Nonce == "" || s.IssuedAt == "" || s.Expiration == "" {
 		return s, false
 	}
 	return s, true
+}
+
+// rejectVerify logs only the machine-readable failure code (never signatures,
+// nonces, messages, or addresses) and writes a 401 JSON response containing code
+// and error.
+func rejectVerify(c *gin.Context, code, message string) {
+	log.Printf("[VerifySignature] rejected: code=%s", code)
+	c.JSON(http.StatusUnauthorized, gin.H{
+		"code":  code,
+		"error": message,
+	})
 }
 
 // VerifySignature checks a SIWE-style signed message and issues a session JWT.
@@ -231,7 +242,7 @@ func VerifySignature(c *gin.Context) {
 
 	var user models.User
 	if err := config.DB.Where("wallet_address = ?", input.WalletAddress).First(&user).Error; err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		rejectVerify(c, "nonce_invalid_or_expired", "Nonce expired or missing. Please request a new nonce.")
 		return
 	}
 
@@ -239,57 +250,60 @@ func VerifySignature(c *gin.Context) {
 	if user.Nonce == "" || user.NonceExpiresAt == nil || !user.NonceExpiresAt.After(now) {
 		// Never distinguish "no nonce requested" from "nonce already consumed":
 		// both mean the caller must request a fresh nonce.
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Nonce expired or missing. Please request a new nonce."})
+		rejectVerify(c, "nonce_invalid_or_expired", "Nonce expired or missing. Please request a new nonce.")
 		return
 	}
 
 	msg, ok := parseSiweMessage(input.Message)
-	if !ok ||
-		!strings.EqualFold(msg.Domain, siweDomain) ||
-		msg.Address != input.WalletAddress ||
-		msg.Version != "1" ||
-		msg.ChainID != siweChainID ||
-		msg.Nonce != user.Nonce {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+	if !ok || msg.Version != "1" {
+		rejectVerify(c, "message_invalid", "Invalid sign-in message format.")
+		return
+	}
+	if !strings.EqualFold(msg.Domain, siweDomain) {
+		rejectVerify(c, "domain_mismatch", "Sign-in domain does not match server configuration.")
+		return
+	}
+	if !validAddress(msg.Address) || msg.Address != input.WalletAddress {
+		rejectVerify(c, "address_mismatch", "Sign-in message address does not match wallet address.")
+		return
+	}
+	if msg.ChainID != siweChainID {
+		rejectVerify(c, "chain_id_mismatch", "Sign-in chain ID does not match expected network.")
+		return
+	}
+	if msg.Nonce != user.Nonce {
+		rejectVerify(c, "nonce_invalid_or_expired", "Nonce expired or missing. Please request a new nonce.")
 		return
 	}
 
 	if siweURI != "" {
 		if msg.URI != siweURI {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+			rejectVerify(c, "uri_mismatch", "Sign-in URI does not match server configuration.")
 			return
 		}
 	} else {
 		parsedURI, err := url.ParseRequestURI(msg.URI)
 		if err != nil || (parsedURI.Scheme != "http" && parsedURI.Scheme != "https") || parsedURI.Host == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+			rejectVerify(c, "uri_mismatch", "Sign-in URI is invalid.")
 			return
 		}
 	}
 
 	issuedAt, err := time.Parse(time.RFC3339, msg.IssuedAt)
 	if err != nil || issuedAt.IsZero() || issuedAt.After(now.Add(5*time.Minute)) {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		rejectVerify(c, "message_expired", "Sign-in message timestamp is invalid or expired.")
 		return
 	}
 
 	expiration, err := time.Parse(time.RFC3339, msg.Expiration)
-	if err != nil || expiration.IsZero() || !expiration.After(now) {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
-		return
-	}
-	if !expiration.After(issuedAt) {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+	if err != nil || expiration.IsZero() || !expiration.After(now) || !expiration.After(issuedAt) {
+		rejectVerify(c, "message_expired", "Sign-in message has expired. Please try again.")
 		return
 	}
 
 	recoveredAddr, err := recoverAddress(input.Signature, input.Message)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
-		return
-	}
-	if recoveredAddr != input.WalletAddress {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+	if err != nil || recoveredAddr != input.WalletAddress {
+		rejectVerify(c, "signature_invalid", "Wallet signature is invalid.")
 		return
 	}
 
@@ -307,7 +321,7 @@ func VerifySignature(c *gin.Context) {
 		return
 	}
 	if result.RowsAffected == 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Nonce expired or already consumed"})
+		rejectVerify(c, "nonce_invalid_or_expired", "Nonce expired or already consumed.")
 		return
 	}
 

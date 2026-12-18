@@ -22,6 +22,16 @@ func validateJWTConfig() error {
 	return nil
 }
 
+func formatSIWEConfigLog() string {
+	domain := strings.TrimSpace(os.Getenv("SIWE_DOMAIN"))
+	uri := strings.TrimSpace(os.Getenv("SIWE_URI"))
+	chainID := strings.TrimSpace(os.Getenv("CHAIN_ID"))
+	if uri == "" {
+		uri = "(unset: any valid http/https URI allowed)"
+	}
+	return fmt.Sprintf("[SIWE] Effective config: SIWE_DOMAIN=%q SIWE_URI=%q CHAIN_ID=%q", domain, uri, chainID)
+}
+
 func configureTrustedProxies(r *gin.Engine) error {
 	raw := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES"))
 	if raw == "" {
@@ -48,6 +58,8 @@ func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Println("Error loading .env file, using system env")
 	}
+
+	log.Println(formatSIWEConfigLog())
 
 	// Refuse to start with a weak signing secret. JWT_SECRET protects every
 	// session cookie; a short secret is trivially brute-forced.
