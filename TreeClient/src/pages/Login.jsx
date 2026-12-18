@@ -55,7 +55,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-eco-deep text-white overflow-hidden relative">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-eco-deep text-white overflow-hidden relative">
       {/* Background Gradients */}
       <div className="absolute top-0 left-0 w-full h-full">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-eco-deep-hover/50 blur-[120px] rounded-full" />
