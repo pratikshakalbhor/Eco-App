@@ -12,16 +12,16 @@ import (
 	"github.com/google/uuid"
 )
 
-func registerTreeBody() map[string]interface{} {
+func registerTreeBody(tokenID string) map[string]interface{} {
 	return map[string]interface{}{
-		"species":            "oak",
-		"nickname":           "Oakley",
-		"latitude":           28.6139,
-		"longitude":          77.2090,
-		"location":           "New Delhi",
-		"planting_date":      "2024-01-15",
-		"blockchain_token_id": "101",
-		"transaction_hash":   testTxHash,
+		"species":             "oak",
+		"nickname":            "Oakley",
+		"latitude":            28.6139,
+		"longitude":           77.2090,
+		"location":            "New Delhi",
+		"planting_date":       "2024-01-15",
+		"blockchain_token_id": tokenID,
+		"transaction_hash":    testTxHash,
 	}
 }
 
@@ -49,7 +49,7 @@ func TestRegisterTree_PersistsPendingTreeForAuthenticatedPlanter(t *testing.T) {
 	db := setupTestDB(t)
 	user := createTestUser(t, db, "0xplanter", "user")
 
-	w, tree := postRegisterTree(t, user.ID, user.WalletAddress, registerTreeBody())
+	w, tree := postRegisterTree(t, user.ID, user.WalletAddress, registerTreeBody("101"))
 	if w.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", w.Code, w.Body.String())
 	}
@@ -87,9 +87,8 @@ func TestRegisterTree_UsesDefaultRateForUnknownSpecies(t *testing.T) {
 	db := setupTestDB(t)
 	user := createTestUser(t, db, "0xplanter", "user")
 
-	body := registerTreeBody()
+	body := registerTreeBody("102")
 	body["species"] = "baobab"
-	body["blockchain_token_id"] = "102"
 
 	_, tree := postRegisterTree(t, user.ID, user.WalletAddress, body)
 	if tree == nil {
@@ -105,7 +104,7 @@ func TestRegisterTree_RejectsMissingSpecies(t *testing.T) {
 	db := setupTestDB(t)
 	user := createTestUser(t, db, "0xplanter", "user")
 
-	body := registerTreeBody()
+	body := registerTreeBody("103")
 	delete(body, "species")
 
 	r := setupIntegrityRouter(user.ID, user.WalletAddress)
@@ -130,7 +129,7 @@ func TestRegisterTree_RejectsUnknownAuthenticatedUser(t *testing.T) {
 	r := setupIntegrityRouter(uuid.New(), "0xunknown")
 	r.POST("/api/trees", RegisterTree)
 
-	w := postJSON(t, r, "/api/trees", registerTreeBody())
+	w := postJSON(t, r, "/api/trees", registerTreeBody("104"))
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
 	}
@@ -148,14 +147,14 @@ func TestRegisterTree_RejectsDuplicateOnChainTokenID(t *testing.T) {
 	alice := createTestUser(t, db, "0xalice", "user")
 	bob := createTestUser(t, db, "0xbob", "user")
 
-	_, first := postRegisterTree(t, alice.ID, alice.WalletAddress, registerTreeBody())
+	_, first := postRegisterTree(t, alice.ID, alice.WalletAddress, registerTreeBody("105"))
 	if first == nil {
 		t.Fatal("expected the first registration to succeed")
 	}
 
 	// Bob claims the same on-chain NFT. That is exactly the double counting
 	// the unique partial index exists to stop.
-	second := registerTreeBody()
+	second := registerTreeBody("105")
 	second["transaction_hash"] = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 	r := setupIntegrityRouter(bob.ID, bob.WalletAddress)
@@ -167,7 +166,7 @@ func TestRegisterTree_RejectsDuplicateOnChainTokenID(t *testing.T) {
 	}
 
 	var count int64
-	db.Model(&models.Tree{}).Where("blockchain_token_id = ?", "101").Count(&count)
+	db.Model(&models.Tree{}).Where("blockchain_token_id = ?", "105").Count(&count)
 	if count != 1 {
 		t.Errorf("expected exactly 1 tree for the token id, got %d", count)
 	}
@@ -178,9 +177,8 @@ func TestRegisterTree_InvalidPlantingDateFallsBackToNow(t *testing.T) {
 	db := setupTestDB(t)
 	user := createTestUser(t, db, "0xplanter", "user")
 
-	body := registerTreeBody()
+	body := registerTreeBody("106")
 	body["planting_date"] = "15/01/2024"
-	body["blockchain_token_id"] = "103"
 
 	_, tree := postRegisterTree(t, user.ID, user.WalletAddress, body)
 	if tree == nil {

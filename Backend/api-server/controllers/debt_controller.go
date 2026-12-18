@@ -261,9 +261,13 @@ func LinkTreeToDebt(c *gin.Context) {
 		// Unfreeze carbon credits for original tree
 		var origTree models.Tree
 		if config.DB.First(&origTree, "tree_id = ?", debt.OriginalTreeID).Error == nil {
-			tx.Model(&models.CarbonCredit{}).
+			if err := tx.Model(&models.CarbonCredit{}).
 				Where("tree_id = ?", origTree.ID).
-				Update("tradeable", true)
+				Update("tradeable", true).Error; err != nil {
+				tx.Rollback()
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unfreeze credits"})
+				return
+			}
 		}
 	}
 
@@ -285,7 +289,11 @@ func LinkTreeToDebt(c *gin.Context) {
 
 	// Logging — written through the open transaction so the audit trail is
 	// committed atomically with the change it describes.
-	LogActivityTx(tx, "TREE_LINKED", tree.TreeID, &debt.ID, tree.OwnerWallet, fmt.Sprintf("Linked tree %s as replacement for debt", tree.TreeID))
+	if err := tryLogActivityTx(tx, "TREE_LINKED", tree.TreeID, &debt.ID, tree.OwnerWallet, fmt.Sprintf("Linked tree %s as replacement for debt", tree.TreeID)); err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to log tree link"})
+		return
+	}
 
 	if newStatus == "CLEARED" {
 		// Generate Certificate
@@ -305,13 +313,28 @@ func LinkTreeToDebt(c *gin.Context) {
 			IssuedAt:        time.Now(),
 		}
 
-		if err := tx.Create(&certificate).Error; err == nil {
-			tx.Model(&debt).Update("certificate_id", certID)
-			LogActivityTx(tx, "DEBT_CLEARED", debt.OriginalTreeID, &debt.ID, debt.OwnerWallet, "Environmental debt fully cleared and restoration certificate issued")
+		if err := tx.Create(&certificate).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to issue restoration certificate"})
+			return
+		}
+		if err := tx.Model(&debt).Update("certificate_id", certID).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to attach restoration certificate"})
+			return
+		}
+		if err := tryLogActivityTx(tx, "DEBT_CLEARED", debt.OriginalTreeID, &debt.ID, debt.OwnerWallet, "Environmental debt fully cleared and restoration certificate issued"); err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to log debt clearance"})
+			return
 		}
 	}
 
-	tx.Commit()
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to commit debt update"})
+		return
+	}
 
 	message := fmt.Sprintf("Tree %s linked to debt. Progress: %d/%d planted", input.TreeID, newPlanted, debt.TreesNeeded)
 	if newStatus == "CLEARED" {

@@ -34,3 +34,16 @@ func TestValidatePostgresTestDSN(t *testing.T) {
 		t.Errorf("expected ALLOW_DESTRUCTIVE_TESTS=true to allow DSN, got: %v", err)
 	}
 }
+
+func TestSQLiteEnforcesForeignKeys(t *testing.T) {
+	t.Setenv("TEST_DB_DSN", "")
+	db := Open(t, "testdb")
+
+	var fk int
+	if err := db.Raw("PRAGMA foreign_keys").Scan(&fk).Error; err != nil {
+		t.Fatalf("failed to read PRAGMA foreign_keys: %v", err)
+	}
+	if fk != 1 {
+		t.Fatalf("expected PRAGMA foreign_keys=1 in SQLite test harness, got %d", fk)
+	}
+}

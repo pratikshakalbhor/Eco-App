@@ -525,10 +525,27 @@ func TestUniqueConstraintRejectsOneTreeClearingTwoDebts(t *testing.T) {
 	setupTestEnv(t)
 	db := setupTestDB(t)
 
-	debtA := uuid.New()
-	debtB := uuid.New()
+	owner := createTestUser(t, db, "0xsharedplanter", "user")
+	origA := createTestTree(t, db, owner.ID, "CUT_CONFIRMED", "oak")
+	origB := createTestTree(t, db, owner.ID, "CUT_CONFIRMED", "pine")
+	sharedTree := createTestTree(t, db, owner.ID, "VERIFIED", "maple")
+
+	debtA := models.ReplantationDebt{
+		ID: uuid.New(), OriginalTreeID: origA.TreeID, OwnerWallet: owner.WalletAddress,
+		TreesNeeded: 3, Status: "PENDING", CreatedAt: time.Now(), UpdatedAt: time.Now(),
+	}
+	debtB := models.ReplantationDebt{
+		ID: uuid.New(), OriginalTreeID: origB.TreeID, OwnerWallet: owner.WalletAddress,
+		TreesNeeded: 3, Status: "PENDING", CreatedAt: time.Now(), UpdatedAt: time.Now(),
+	}
+	for _, d := range []*models.ReplantationDebt{&debtA, &debtB} {
+		if err := db.Create(d).Error; err != nil {
+			t.Fatalf("failed to create parent debt: %v", err)
+		}
+	}
+
 	link := models.ReplacementTree{
-		ID: uuid.New(), DebtID: debtA, TreeID: "TREE-SHARED", LinkedAt: time.Now(),
+		ID: uuid.New(), DebtID: debtA.ID, TreeID: sharedTree.TreeID, LinkedAt: time.Now(),
 	}
 	if err := db.Create(&link).Error; err != nil {
 		t.Fatalf("failed to create the first replacement link: %v", err)
@@ -536,7 +553,7 @@ func TestUniqueConstraintRejectsOneTreeClearingTwoDebts(t *testing.T) {
 
 	other := link
 	other.ID = uuid.New()
-	other.DebtID = debtB
+	other.DebtID = debtB.ID
 	err := db.Create(&other).Error
 	if err == nil {
 		t.Fatal("expected the database to reject the same tree being linked to a second debt")

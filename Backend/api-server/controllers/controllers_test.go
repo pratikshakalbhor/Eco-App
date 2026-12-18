@@ -601,10 +601,32 @@ func TestGetMarketplaceStats(t *testing.T) {
 
 func createTestListing(t *testing.T, db *gorm.DB, sellerWallet string, credits float64) models.MarketplaceListing {
 	t.Helper()
+	var seller models.User
+	if err := db.Where("wallet_address = ?", sellerWallet).First(&seller).Error; err != nil {
+		seller = createTestUser(t, db, sellerWallet, "user")
+	}
+	tree := models.Tree{
+		ID:                   uuid.New(),
+		TreeID:               fmt.Sprintf("TREE-%s", uuid.New().String()[:8]),
+		PlanterID:            seller.ID,
+		Species:              "pine",
+		Nickname:             "Listed Pine",
+		OwnerWallet:          sellerWallet,
+		Latitude:             28.6139,
+		Longitude:            77.2090,
+		Status:               "VERIFIED",
+		CarbonAbsorptionRate: 18.0,
+		PlantedAt:            time.Now().AddDate(-1, 0, 0),
+		HealthStatus:         "Healthy",
+	}
+	if err := db.Create(&tree).Error; err != nil {
+		t.Fatal("failed to create parent tree for listing:", err)
+	}
+
 	listing := models.MarketplaceListing{
 		ID:             uuid.New(),
 		SellerWallet:   sellerWallet,
-		TreeID:         fmt.Sprintf("TREE-%s", uuid.New().String()[:8]),
+		TreeID:         tree.TreeID,
 		Species:        "pine",
 		CreditsTotal:   credits,
 		PricePerCredit: 700,

@@ -44,6 +44,12 @@ func LogActivity(eventType, treeID string, debtID *uuid.UUID, actor, description
 //     database, so the write blocks against the writer's own lock and
 //     deadlocks.
 func LogActivityTx(tx *gorm.DB, eventType, treeID string, debtID *uuid.UUID, actor, description string) {
+	if err := tryLogActivityTx(tx, eventType, treeID, debtID, actor, description); err != nil {
+		log.Printf("Error logging activity: %v", err)
+	}
+}
+
+func tryLogActivityTx(tx *gorm.DB, eventType, treeID string, debtID *uuid.UUID, actor, description string) error {
 	entry := models.ActivityLog{
 		ID:          uuid.New(),
 		EventType:   eventType, // TREE_PLANTED, TREE_VERIFIED, TREE_CUT, DEBT_CLEARED, etc.
@@ -53,9 +59,7 @@ func LogActivityTx(tx *gorm.DB, eventType, treeID string, debtID *uuid.UUID, act
 		Description: description,
 	}
 
-	if err := tx.Create(&entry).Error; err != nil {
-		log.Printf("Error logging activity: %v", err)
-	}
+	return tx.Create(&entry).Error
 }
 
 // Helper to provide descriptive text for events

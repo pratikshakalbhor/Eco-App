@@ -96,7 +96,7 @@ func openSQLite(t *testing.T) *gorm.DB {
 	// A file-backed SQLite database in t.TempDir() ensures every connection in
 	// the pool shares the same schema while WAL + busy_timeout prevent locks
 	// from stalling sequential writes.
-	dsn := fmt.Sprintf("file:%s?journal_mode=WAL&busy_timeout=5000",
+	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)",
 		filepath.ToSlash(filepath.Join(t.TempDir(), "ecochain-test.db")))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
 		Logger:         logger.Default.LogMode(logger.Warn),

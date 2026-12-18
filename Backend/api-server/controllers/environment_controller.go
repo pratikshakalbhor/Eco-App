@@ -139,6 +139,26 @@ func GetMonthlyStats(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// speciesStatsQuery aggregates per-species stats using correlated subqueries
+// and casts t.id to TEXT because carbon_credits.tree_id is stored as text on
+// PostgreSQL while trees.id is uuid.
+const speciesStatsQuery = `
+		SELECT
+			t.species,
+			COUNT(CASE WHEN t.status IN ('VERIFIED', 'CUT_REPORTED', 'CUT_CONFIRMED') THEN 1 END) as planted,
+			COUNT(CASE WHEN t.status = 'CUT_CONFIRMED' THEN 1 END) as cut,
+			COALESCE((
+				SELECT SUM(cc.amount) FROM carbon_credits cc
+				WHERE cc.tree_id = CAST(t.id AS TEXT) AND cc.amount > 0
+			), 0) as credits_absorbed,
+			COALESCE((
+				SELECT SUM(el.co2_lost_kg) FROM environmental_losses el
+				WHERE el.tree_id = t.tree_id
+			), 0) as co2_lost
+		FROM trees t
+		GROUP BY t.species
+	`
+
 // GetSpeciesStats — GET /api/environment/species-stats
 func GetSpeciesStats(c *gin.Context) {
 	type SpeciesStat struct {
@@ -152,27 +172,7 @@ func GetSpeciesStats(c *gin.Context) {
 
 	var stats []SpeciesStat
 
-	// Correlated subqueries keep one row per species. Joining both tables at
-	// once multiplies rows when a tree has several credits or losses, which
-	// inflated every SUM.
-	query := `
-		SELECT
-			t.species,
-			COUNT(CASE WHEN t.status IN ('VERIFIED', 'CUT_REPORTED', 'CUT_CONFIRMED') THEN 1 END) as planted,
-			COUNT(CASE WHEN t.status = 'CUT_CONFIRMED' THEN 1 END) as cut,
-			COALESCE((
-				SELECT SUM(cc.amount) FROM carbon_credits cc
-				WHERE cc.tree_id = t.id AND cc.amount > 0
-			), 0) as credits_absorbed,
-			COALESCE((
-				SELECT SUM(el.co2_lost_kg) FROM environmental_losses el
-				WHERE el.tree_id = t.tree_id
-			), 0) as co2_lost
-		FROM trees t
-		GROUP BY t.species
-	`
-
-	rows, err := config.DB.Raw(query).Rows()
+	rows, err := config.DB.Raw(speciesStatsQuery).Rows()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch species stats"})
 		return

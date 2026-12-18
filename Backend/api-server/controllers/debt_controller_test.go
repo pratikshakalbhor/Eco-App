@@ -53,10 +53,15 @@ func createTestDebt(t *testing.T, db *gorm.DB, ownerWallet, originalTreeID strin
 
 func createOwnedTree(t *testing.T, db *gorm.DB, wallet string) models.Tree {
 	t.Helper()
+	normalized := strings.ToLower(wallet)
+	var owner models.User
+	if err := db.Where("wallet_address = ?", normalized).First(&owner).Error; err != nil {
+		owner = createTestUser(t, db, normalized, "user")
+	}
 	tree := models.Tree{
 		ID:                   uuid.New(),
 		TreeID:               fmt.Sprintf("TREE-%s", uuid.New().String()[:8]),
-		PlanterID:            uuid.New(),
+		PlanterID:            owner.ID,
 		Species:              "oak",
 		OwnerWallet:          wallet,
 		Status:               "PENDING_VERIFICATION",

@@ -5,6 +5,7 @@ import (
 	"ecochain-backend/middleware"
 	"ecochain-backend/models"
 	"ecochain-backend/services"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -327,7 +328,11 @@ func VerifyTree(c *gin.Context) {
 
 	if status == "VERIFIED" {
 		// 1. Update User XP
-		tx.Model(&models.User{}).Where("id = ?", tree.PlanterID).Update("xp_points", gorm.Expr("xp_points + ?", 100))
+		if err := tx.Model(&models.User{}).Where("id = ?", tree.PlanterID).Update("xp_points", gorm.Expr("xp_points + ?", 100)).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update planter XP"})
+			return
+		}
 
 		// 2. Issue carbon credits for CO2 sequestered to date.
 		//    The amount comes from the chain-decoded CreditsMinted event,
@@ -363,76 +368,121 @@ func VerifyTree(c *gin.Context) {
 		}
 
 		// Update tree credits
-		tx.Model(&tree).Update("credits_available", creditsIssued)
+		if err := tx.Model(&tree).Update("credits_available", creditsIssued).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update tree credits"})
+			return
+		}
 
 		// Record Credit Event in Ledger
-		RecordCreditEventTx(tx, tree.OwnerWallet, tree.TreeID, "EARNED", creditsIssued, creditsIssued, tree.ID.String())
+		if err := tryRecordCreditEventTx(tx, tree.OwnerWallet, tree.TreeID, "EARNED", creditsIssued, creditsIssued, tree.ID.String()); err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to record credit event"})
+			return
+		}
 
-		LogActivityTx(tx, "TREE_VERIFIED", tree.TreeID, nil, verifierWallet, fmt.Sprintf("Tree %s verified by administrator", tree.TreeID))
+		if err := tryLogActivityTx(tx, "TREE_VERIFIED", tree.TreeID, nil, verifierWallet, fmt.Sprintf("Tree %s verified by administrator", tree.TreeID)); err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to log tree verification"})
+			return
+		}
 
 		// Check if this tree is a replacement for a debt
 		if tree.IsReplacement && tree.ReplantedDebtID != nil {
-			var debt models.ReplantationDebt
-			if err := tx.First(&debt, "id = ?", tree.ReplantedDebtID).Error; err == nil {
-				// Recalculate verified count
-				var verifiedCount int64
-				tx.Model(&models.ReplacementTree{}).
-					Joins("JOIN trees ON trees.tree_id = replacement_trees.tree_id").
-					Where("replacement_trees.debt_id = ? AND trees.status = ?", debt.ID, "VERIFIED").
-					Count(&verifiedCount)
-
-				updates := map[string]interface{}{
-					"trees_verified": int(verifiedCount),
-					"updated_at":     time.Now(),
-				}
-
-				if int(verifiedCount) >= debt.TreesNeeded {
-					updates["status"] = "CLEARED"
-					now := time.Now()
-					updates["cleared_at"] = &now
-
-					// Unfreeze credits
-					tx.Model(&models.CarbonCredit{}).
-						Where("tree_id = (SELECT id FROM trees WHERE tree_id = ?)", debt.OriginalTreeID).
-						Update("tradeable", true)
-
-					// Log Debt Clear
-					LogActivityTx(tx, "DEBT_CLEARED", debt.OriginalTreeID, &debt.ID, debt.OwnerWallet, "Replantation debt cleared automatically after tree verification")
-
-					// Generate Certificate
-					certID := fmt.Sprintf("CERT-%d-%s", time.Now().Unix(), uuid.New().String()[:4])
-
-					var loss models.EnvironmentalLoss
-					tx.Where("tree_id = ?", debt.OriginalTreeID).First(&loss)
-
-					certificate := models.RestorationCertificate{
-						ID:              uuid.New(),
-						CertificateID:   certID,
-						DebtID:          debt.ID,
-						IssuedTo:        debt.OwnerWallet,
-						OriginalTreeID:  debt.OriginalTreeID,
-						CO2RestoredKg:   loss.CO2LostKg,
-						CreditsRestored: loss.CreditsLost,
-						IssuedAt:        time.Now(),
-					}
-
-					if err := tx.Create(&certificate).Error; err == nil {
-						updates["certificate_id"] = certID
-					}
-				}
-
-				tx.Model(&debt).Updates(updates)
+			if err := clearOrUpdateReplacementDebtTx(tx, &tree); err != nil {
+				tx.Rollback()
+				log.Printf("[VerifyTree] ERROR updating replacement debt: %v", err)
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update replantation debt"})
+				return
 			}
 		}
 	}
 
-	tx.Commit()
+	if err := tx.Commit().Error; err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to commit verification"})
+		return
+	}
 
 	// The NFT itself was minted when the planter registered the tree; this
 	// step records the verifier's decision and issues the credits.
 	log.Printf("CHAIN_OK: tree %s verified by %s; carbon credits recorded off-chain", tree.TreeID, verifierID)
 
 	c.JSON(http.StatusOK, gin.H{"message": fmt.Sprintf("Tree %s verified successfully", tree.TreeID), "tree": tree, "tx_hash": input.TxHash})
+}
+
+const unfreezeOriginalTreeCreditsWhere = "tree_id = (SELECT CAST(id AS TEXT) FROM trees WHERE tree_id = ?)"
+
+// clearOrUpdateReplacementDebtTx updates verified replacement progress on the
+// linked debt and auto-clears it once enough replacement trees are verified.
+// Any database error is returned immediately so the caller rolls back instead of
+// issuing further queries on a Postgres transaction that has entered 25P02.
+func clearOrUpdateReplacementDebtTx(tx *gorm.DB, tree *models.Tree) error {
+	var debt models.ReplantationDebt
+	if err := tx.First(&debt, "id = ?", tree.ReplantedDebtID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return fmt.Errorf("fetch replantation debt: %w", err)
+	}
+
+	var verifiedCount int64
+	if err := tx.Model(&models.ReplacementTree{}).
+		Joins("JOIN trees ON trees.tree_id = replacement_trees.tree_id").
+		Where("replacement_trees.debt_id = ? AND trees.status = ?", debt.ID, "VERIFIED").
+		Count(&verifiedCount).Error; err != nil {
+		return fmt.Errorf("count verified replacements: %w", err)
+	}
+
+	updates := map[string]interface{}{
+		"trees_verified": int(verifiedCount),
+		"updated_at":     time.Now(),
+	}
+
+	if int(verifiedCount) >= debt.TreesNeeded {
+		updates["status"] = "CLEARED"
+		now := time.Now()
+		updates["cleared_at"] = &now
+
+		// Unfreeze credits: carbon_credits.tree_id is text while trees.id is uuid.
+		if err := tx.Model(&models.CarbonCredit{}).
+			Where(unfreezeOriginalTreeCreditsWhere, debt.OriginalTreeID).
+			Update("tradeable", true).Error; err != nil {
+			return fmt.Errorf("unfreeze original tree credits: %w", err)
+		}
+
+		if err := tryLogActivityTx(tx, "DEBT_CLEARED", debt.OriginalTreeID, &debt.ID, debt.OwnerWallet, "Replantation debt cleared automatically after tree verification"); err != nil {
+			return fmt.Errorf("log debt cleared: %w", err)
+		}
+
+		certID := fmt.Sprintf("CERT-%d-%s", time.Now().Unix(), uuid.New().String()[:4])
+
+		var loss models.EnvironmentalLoss
+		if err := tx.Where("tree_id = ?", debt.OriginalTreeID).First(&loss).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("fetch environmental loss: %w", err)
+		}
+
+		certificate := models.RestorationCertificate{
+			ID:              uuid.New(),
+			CertificateID:   certID,
+			DebtID:          debt.ID,
+			IssuedTo:        debt.OwnerWallet,
+			OriginalTreeID:  debt.OriginalTreeID,
+			CO2RestoredKg:   loss.CO2LostKg,
+			CreditsRestored: loss.CreditsLost,
+			IssuedAt:        time.Now(),
+		}
+
+		if err := tx.Create(&certificate).Error; err != nil {
+			return fmt.Errorf("create restoration certificate: %w", err)
+		}
+		updates["certificate_id"] = certID
+	}
+
+	if err := tx.Model(&debt).Updates(updates).Error; err != nil {
+		return fmt.Errorf("update replantation debt: %w", err)
+	}
+	return nil
 }
 
 func GetTreeByID(c *gin.Context) {

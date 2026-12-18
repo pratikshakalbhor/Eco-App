@@ -11,6 +11,11 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	creditBalanceEarnedWhere = "user_id = (SELECT CAST(id AS TEXT) FROM users WHERE wallet_address = ?) AND amount > 0 AND tradeable = ?"
+	creditBalanceFrozenWhere = "user_id = (SELECT CAST(id AS TEXT) FROM users WHERE wallet_address = ?) AND tradeable = ?"
+)
+
 // GetCreditBalance — GET /api/credits/balance
 func GetCreditBalance(c *gin.Context) {
 	walletAddressRaw, exists := c.Get("walletAddress")
@@ -31,7 +36,7 @@ func GetCreditBalance(c *gin.Context) {
 
 	// 1. Calculate Earned (from verified trees)
 	config.DB.Model(&models.CarbonCredit{}).
-		Where("user_id = (SELECT id FROM users WHERE wallet_address = ?) AND amount > 0 AND tradeable = ?", walletAddress, true).
+		Where(creditBalanceEarnedWhere, walletAddress, true).
 		Select("COALESCE(SUM(amount), 0)").Scan(&balance.Earned)
 
 	// 2. Calculate Sold
@@ -51,7 +56,7 @@ func GetCreditBalance(c *gin.Context) {
 
 	// 5. Calculate Frozen (credits for trees that were cut and debt not yet cleared)
 	config.DB.Model(&models.CarbonCredit{}).
-		Where("user_id = (SELECT id FROM users WHERE wallet_address = ?) AND tradeable = ?", walletAddress, false).
+		Where(creditBalanceFrozenWhere, walletAddress, false).
 		Select("COALESCE(SUM(amount), 0)").Scan(&balance.Frozen)
 
 	// Final Available Balance
@@ -91,6 +96,12 @@ func RecordCreditEvent(wallet, treeID, eventType string, amount, balanceAfter fl
 // connection escapes the transaction, so the ledger entry would survive a
 // rollback of the balance change it describes.
 func RecordCreditEventTx(tx *gorm.DB, wallet, treeID, eventType string, amount, balanceAfter float64, refID string) {
+	if err := tryRecordCreditEventTx(tx, wallet, treeID, eventType, amount, balanceAfter, refID); err != nil {
+		log.Printf("Error recording credit event: %v", err)
+	}
+}
+
+func tryRecordCreditEventTx(tx *gorm.DB, wallet, treeID, eventType string, amount, balanceAfter float64, refID string) error {
 	event := models.CreditLedger{
 		Wallet:       wallet,
 		TreeID:       treeID,
@@ -99,7 +110,5 @@ func RecordCreditEventTx(tx *gorm.DB, wallet, treeID, eventType string, amount, 
 		BalanceAfter: balanceAfter,
 		ReferenceID:  refID,
 	}
-	if err := tx.Create(&event).Error; err != nil {
-		log.Printf("Error recording credit event: %v", err)
-	}
+	return tx.Create(&event).Error
 }
