@@ -68,7 +68,7 @@ export default function Login() {
         className="relative z-10 w-full max-w-md p-8 bg-eco-bg text-eco-ink border border-eco-border rounded-[2.5rem] shadow-2xl"
       >
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-eco-deep rounded-3xl mb-6 border border-eco-deep-hover/30 shadow-lg">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-eco-deep rounded-3xl mb-6 ring-2 ring-eco-lime/60 shadow-lg">
             <TreePine className="w-10 h-10 text-eco-lime" />
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-eco-deep mb-3">EcoChain</h1>

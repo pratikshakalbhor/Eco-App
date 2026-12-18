@@ -13,16 +13,24 @@ const Sidebar = ({ setSidebarOpen }) => {
       className="w-64 h-screen bg-eco-deep border-r border-eco-deep-hover shadow-sm flex flex-col justify-between relative z-40"
     >
       {/* Logo */}
-      <div className="p-4 border-b border-eco-deep-hover">
+      <div className="px-3.5 py-3 lg:p-4 border-b border-white/10">
         <div
           onClick={() => navigate("/")}
-          className="bg-white rounded-2xl p-3 border border-eco-lime/40 shadow-sm cursor-pointer hover:scale-[1.02] transition-transform"
+          className="flex items-center gap-3 cursor-pointer group"
         >
           <img
             src="/logo.png"
             alt="EcoChain Logo"
-            className="w-28 mx-auto"
+            className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl object-cover ring-2 ring-eco-lime/60 shrink-0 group-hover:scale-[1.03] transition-transform"
           />
+          <div className="min-w-0">
+            <span className="block text-base lg:text-lg font-semibold text-white leading-tight truncate">
+              EcoChain
+            </span>
+            <span className="block text-[11px] lg:text-xs font-medium text-eco-lime leading-tight mt-0.5 truncate">
+              Plant. Verify. Earn.
+            </span>
+          </div>
         </div>
       </div>
 
