@@ -5,6 +5,7 @@ import (
 	"ecochain-backend/routes"
 	"fmt"
 	"log"
+	"net/netip"
 	"os"
 	"strings"
 	"time"
@@ -19,6 +20,27 @@ func validateJWTConfig() error {
 		return fmt.Errorf("JWT_SECRET must be at least 32 characters (generate with: openssl rand -hex 32)")
 	}
 	return nil
+}
+
+func configureTrustedProxies(r *gin.Engine) error {
+	raw := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES"))
+	if raw == "" {
+		return r.SetTrustedProxies(nil)
+	}
+	var proxies []string
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(part); err != nil {
+			if _, addrErr := netip.ParseAddr(part); addrErr != nil {
+				return fmt.Errorf("invalid TRUSTED_PROXIES entry %q: %w", part, err)
+			}
+		}
+		proxies = append(proxies, part)
+	}
+	return r.SetTrustedProxies(proxies)
 }
 
 func main() {
@@ -38,6 +60,14 @@ func main() {
 
 	// Initialize Gin Router
 	r := gin.Default()
+
+	// Trusted proxies: only the listed CIDRs/IPs are honored for X-Forwarded-For.
+	// Default (unset): r.SetTrustedProxies(nil) disables all proxy trust so
+	// c.ClientIP() always uses the direct connection address and spoofed headers
+	// are ignored.
+	if err := configureTrustedProxies(r); err != nil {
+		log.Fatal(err)
+	}
 
 	// Configure CORS
 	//

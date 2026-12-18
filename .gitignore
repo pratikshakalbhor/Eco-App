@@ -51,6 +51,10 @@ blockchain/.env.*
 *.exe
 *.test
 *.out
+*.coverprofile
+coverage.out
+coverage-summary.txt
+mw
 *.db
 *.sqlite
 *.sqlite3

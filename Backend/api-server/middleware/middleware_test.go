@@ -677,6 +677,109 @@ func TestRateLimiter_ResetsAfterWindow(t *testing.T) {
 	}
 }
 
+// With no trusted proxies configured, c.ClientIP() falls back to the direct
+// connection address, so a spoofed X-Forwarded-For must not split the limit
+// across fake addresses.
+func TestRateLimiter_IgnoresSpoofedXForwardedFor(t *testing.T) {
+	rl := NewRateLimiter(2, time.Minute)
+	r := gin.New()
+	if err := r.SetTrustedProxies(nil); err != nil {
+		t.Fatalf("failed to set trusted proxies: %v", err)
+	}
+	r.Use(rl.Handler())
+	r.GET("/test", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	withXFF := func(addr string) *httptest.ResponseRecorder {
+		req, _ := http.NewRequest("GET", "/test", nil)
+		req.RemoteAddr = "198.51.100.10:12345"
+		req.Header.Set("X-Forwarded-For", addr)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w
+	}
+
+	if w := withXFF("10.0.0.1"); w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if w := withXFF("10.0.0.2"); w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	w := withXFF("10.0.0.3")
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 because all requests share the real client IP, got %d", w.Code)
+	}
+}
+
+// With a sub-nanosecond window every window elapses immediately, which
+// exercises the pruning path that keeps the limiter's maps bounded.
+func TestRateLimiter_PrunesExpiredWindows(t *testing.T) {
+	rl := NewRateLimiter(1000, time.Nanosecond)
+	r := gin.New()
+	r.Use(rl.Handler())
+	r.GET("/test", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	for i := 0; i < 70; i++ {
+		w := performRequest(r, "GET", "/test", "")
+		if w.Code != http.StatusOK {
+			t.Fatalf("request %d: expected 200, got %d", i, w.Code)
+		}
+	}
+}
+
+// pruneLocked removes expired windows; exercise it directly since httptest
+// requests all share the same direct connection IP.
+func TestRateLimiter_PrunesLockedRemovesExpiredWindows(t *testing.T) {
+	rl := NewRateLimiter(1, time.Minute)
+	rl.mu.Lock()
+	rl.hits["old"] = 1
+	rl.windowAt["old"] = time.Now().Add(-2 * time.Minute)
+	rl.hits["fresh"] = 1
+	rl.windowAt["fresh"] = time.Now()
+	rl.pruneLocked(time.Now())
+	rl.mu.Unlock()
+
+	if _, ok := rl.hits["old"]; ok {
+		t.Error("expected old key to be pruned")
+	}
+	if _, ok := rl.hits["fresh"]; !ok {
+		t.Error("expected fresh key to be kept")
+	}
+}
+
+// With a tiny key cap, a fourth distinct IP is rejected once the map is full,
+// proving the limiter does not grow without bound.
+func TestRateLimiter_MemoryCap(t *testing.T) {
+	rl := NewRateLimiterWithMaxEntries(1000, time.Minute, 3)
+	r := gin.New()
+	r.Use(rl.Handler())
+	r.GET("/test", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	// Three distinct direct-connection IPs are allowed.
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2", "10.0.0.3"} {
+		req := httptest.NewRequest("GET", "/test", nil)
+		req.RemoteAddr = ip + ":12345"
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200 for %s, got %d", ip, w.Code)
+		}
+	}
+	// A fourth distinct IP is rejected because the key map is at capacity.
+	req := httptest.NewRequest("GET", "/test", nil)
+	req.RemoteAddr = "10.0.0.4:12345"
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 once the key map is full, got %d", w.Code)
+	}
+}
+
 // helper
 func contains(s, substr string) bool {
 	return len(s) > 0 && len(substr) > 0 && len(s) >= len(substr) && (s == substr || len(s) > 0 && containsSubstring(s, substr))
