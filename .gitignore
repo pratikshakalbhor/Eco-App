@@ -10,6 +10,10 @@ TreeClient/.env
 TreeClient/.env.*
 !TreeClient/.env.example
 TreeClient/coverage/
+TreeClient/test-results/
+TreeClient/playwright-report/
+TreeClient/blob-report/
+TreeClient/playwright/.cache/
 
 # --- Backend (Backend) ---
 Backend/node_modules/
