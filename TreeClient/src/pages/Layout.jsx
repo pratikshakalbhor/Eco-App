@@ -33,7 +33,7 @@ const Layout = () => {
       )}
 
       {/* Main content area */}
-      <div className="flex-1 flex flex-col bg-slate-50 overflow-y-auto relative z-10">
+      <div className="flex-1 flex flex-col bg-eco-tint overflow-y-auto relative z-10">
         <Navbar />
         <main className="p-6 flex-1">
           <Outlet />
@@ -43,12 +43,12 @@ const Layout = () => {
       {/* Mobile Toggle Buttons */}
       {sidebarOpen ? (
         <X
-          className="absolute top-3 right-3 p-2 z-50 bg-white rounded-md shadow w-10 h-10 text-gray-600 sm:hidden cursor-pointer"
+          className="absolute top-3 right-3 p-2 z-50 bg-white border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
           onClick={() => setSidebarOpen(false)}
         />
       ) : (
         <Menu
-          className="absolute top-3 right-3 p-2 z-50 bg-white rounded-md shadow w-10 h-10 text-gray-600 sm:hidden cursor-pointer"
+          className="absolute top-3 right-3 p-2 z-50 bg-white border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
           onClick={() => setSidebarOpen(true)}
         />
       )}
