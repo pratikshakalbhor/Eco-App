@@ -224,28 +224,28 @@ export default function RedesignedPlantTree() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-[#FDFEFF] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-eco-tint flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full bg-white rounded-3xl p-10 shadow-2xl border border-emerald-50 text-center"
+          className="max-w-md w-full bg-white rounded-3xl p-10 shadow-xl border border-eco-border text-center"
         >
-          <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle2 className="w-10 h-10 text-white" />
+          <div className="w-20 h-20 bg-eco-deep rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle2 className="w-10 h-10 text-eco-lime" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Tree submitted successfully 🌱</h2>
-          <p className="text-slate-500 mb-8">Your tree is now waiting for verification. You'll be able to track its progress below.</p>
+          <h2 className="text-2xl font-bold text-eco-ink mb-2">Tree submitted successfully 🌱</h2>
+          <p className="text-eco-muted mb-8">Your tree is now waiting for verification. You'll be able to track its progress below.</p>
           <div className="grid grid-cols-2 gap-3">
             <Button
               variant="outline"
               onClick={() => { setStep(0); setFormData(p => ({ ...p, species: "", tree_name: "", photo_url: "", ipfs_hash: "", latitude: "", longitude: "" })); setSuccess(false); }}
-              className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border-eco-border text-eco-ink hover:bg-eco-tint"
             >
               Plant Another
             </Button>
             <Button
               onClick={() => navigate('/mytrees')}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-200"
+              className="rounded-xl bg-eco-lime hover:bg-eco-lime/90 text-eco-deep font-semibold shadow-sm"
             >
               View My Tree
             </Button>
@@ -254,16 +254,16 @@ export default function RedesignedPlantTree() {
           {blockchainData && (
             <button
               onClick={() => setShowTech(!showTech)}
-              className="mt-6 flex items-center gap-2 text-xs font-medium text-emerald-700 hover:underline mx-auto"
+              className="mt-6 flex items-center gap-2 text-xs font-medium text-eco-link hover:underline mx-auto"
             >
               <FileText className="w-4 h-4" /> Technical Details
             </button>
           )}
           {showTech && blockchainData && (
-            <div className="mt-4 bg-slate-50 rounded-2xl p-5 text-left space-y-2 text-xs">
-              {blockchainData.tree_id && <p className="text-slate-500">Tree ID: <span className="font-mono text-slate-700">{blockchainData.tree_id}</span></p>}
-              {blockchainData.tokenId && <p className="text-slate-500">Token: <span className="font-mono text-slate-700">#{blockchainData.tokenId}</span></p>}
-              {blockchainData.txHash && <p className="text-slate-500 break-all">Transaction: <span className="font-mono text-slate-700">{blockchainData.txHash}</span></p>}
+            <div className="mt-4 bg-eco-tint border border-eco-border rounded-2xl p-5 text-left space-y-2 text-xs">
+              {blockchainData.tree_id && <p className="text-eco-muted">Tree ID: <span className="font-mono text-eco-ink">{blockchainData.tree_id}</span></p>}
+              {blockchainData.tokenId && <p className="text-eco-muted">Token: <span className="font-mono text-eco-ink">#{blockchainData.tokenId}</span></p>}
+              {blockchainData.txHash && <p className="text-eco-muted break-all">Transaction: <span className="font-mono text-eco-ink">{blockchainData.txHash}</span></p>}
             </div>
           )}
         </motion.div>
@@ -275,24 +275,24 @@ export default function RedesignedPlantTree() {
   const isLastStep = step === STEPS.length - 1;
 
   return (
-    <div className="min-h-screen bg-[#F8FAF9] py-10 px-6">
+    <div className="min-h-screen bg-eco-tint py-10 px-6">
       <div className="max-w-[800px] mx-auto">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-3 bg-emerald-100 px-4 py-1.5 rounded-full">
-            <Sprout className="w-4 h-4 text-emerald-600" />
-            <span className="text-xs font-semibold text-emerald-800">Plant a Tree</span>
+        <div className="rounded-3xl bg-gradient-to-br from-eco-deep via-eco-deep-hover to-eco-deep p-8 text-white shadow-xl text-center mb-8">
+          <div className="inline-flex items-center gap-2 mb-3 bg-eco-lime px-4 py-1.5 rounded-full">
+            <Sprout className="w-4 h-4 text-eco-deep" />
+            <span className="text-xs font-semibold text-eco-deep">Plant a Tree</span>
           </div>
-          <h1 className="text-3xl lg:text-4xl font-bold text-slate-900">Register a newly planted tree</h1>
-          <p className="text-slate-500 mt-2 max-w-xl mx-auto">
+          <h1 className="text-3xl lg:text-4xl font-bold text-white">Register a newly planted tree</h1>
+          <p className="text-eco-mint mt-2 max-w-xl mx-auto">
             We'll guide you through a few short steps. Once submitted, your tree is checked by a verifier
             and can start earning carbon credits.
           </p>
         </div>
 
         {debtId && (
-          <motion.div className="bg-rose-50 border border-rose-100 rounded-2xl p-4 mb-6 flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-            <p className="text-sm text-rose-800">
+          <motion.div className="bg-red-50 border border-eco-danger/30 rounded-2xl p-4 mb-6 flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-eco-danger-text shrink-0" />
+            <p className="text-sm text-eco-danger-text">
               This tree will count as a <strong>replacement tree</strong> for a tree that was lost.
             </p>
           </motion.div>
@@ -302,63 +302,63 @@ export default function RedesignedPlantTree() {
         <div className="flex items-center justify-center gap-2 mb-8">
           {STEPS.map((s, i) => (
             <React.Fragment key={s.key}>
-              <div className={`flex items-center gap-2 ${i <= step ? 'text-emerald-700' : 'text-slate-300'}`}>
+              <div className="flex items-center gap-2">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-                  i < step ? 'bg-emerald-600 text-white' :
-                  i === step ? 'bg-emerald-100 text-emerald-700 border-2 border-emerald-500' :
-                  'bg-slate-100 text-slate-400'
+                  i < step ? 'bg-eco-deep text-eco-lime' :
+                  i === step ? 'bg-eco-lime text-eco-deep border-2 border-eco-deep' :
+                  'bg-white text-eco-muted border border-eco-border'
                 }`}>
                   {i < step ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
                 </div>
               </div>
-              {i < STEPS.length - 1 && <div className={`h-0.5 w-8 ${i < step ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
+              {i < STEPS.length - 1 && <div className={`h-0.5 w-8 ${i < step ? 'bg-eco-deep' : 'bg-eco-border'}`} />}
             </React.Fragment>
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-8 shadow-xl border border-emerald-50">
+        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-8 shadow-sm border border-eco-border">
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-slate-900">{stepMeta.title}</h2>
-            <p className="text-sm text-slate-500">{stepMeta.subtitle}</p>
+            <h2 className="text-xl font-bold text-eco-ink">{stepMeta.title}</h2>
+            <p className="text-sm text-eco-muted">{stepMeta.subtitle}</p>
           </div>
 
           {/* STEP 1 — Tree Information */}
           {step === 0 && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <div className="relative" ref={suggestionsRef}>
-                <Label className="text-sm font-medium text-slate-700 mb-2 block">
-                  Tree Species <span className="text-rose-500">*</span>
+                <Label className="text-sm font-medium text-eco-ink mb-2 block">
+                  Tree Species <span className="text-eco-danger-text">*</span>
                 </Label>
                 <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                   <Input
                     placeholder="Search or type a tree name..."
-                    className="pl-12 h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl transition-all"
+                    className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl transition-all"
                     value={searchTerm}
                     onChange={handleCustomSpecies}
                     onFocus={() => setShowSuggestions(true)}
                   />
                 </div>
                 {showSuggestions && (
-                  <div className="absolute z-50 left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-100 max-h-60 overflow-y-auto p-2">
+                  <div className="absolute z-50 left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-eco-border max-h-60 overflow-y-auto p-2">
                     {filteredSpecies.length > 0 ? (
                       filteredSpecies.map(s => (
                         <button
                           key={s}
                           type="button"
                           onClick={() => handleSpeciesSelect(s)}
-                          className="w-full text-left px-4 py-2.5 hover:bg-emerald-50 rounded-lg text-sm font-medium text-slate-700"
+                          className="w-full text-left px-4 py-2.5 hover:bg-eco-tint rounded-lg text-sm font-medium text-eco-ink"
                         >
                           {s}
                         </button>
                       ))
                     ) : (
                       <div className="p-4 text-center">
-                        <p className="text-sm font-medium text-slate-700">Add "{searchTerm}" as a custom species?</p>
+                        <p className="text-sm font-medium text-eco-ink">Add "{searchTerm}" as a custom species?</p>
                         <button
                           type="button"
                           onClick={() => handleSpeciesSelect(searchTerm)}
-                          className="mt-2 text-sm bg-emerald-600 text-white px-4 py-1.5 rounded-lg font-medium"
+                          className="mt-2 text-sm bg-eco-lime text-eco-deep px-4 py-1.5 rounded-lg font-semibold"
                         >
                           Use "{searchTerm}"
                         </button>
@@ -369,12 +369,12 @@ export default function RedesignedPlantTree() {
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 block">
-                  Tree Name <span className="text-slate-400 font-normal">(optional)</span>
+                <Label className="text-sm font-medium text-eco-ink mb-2 block">
+                  Tree Name <span className="text-eco-muted font-normal">(optional)</span>
                 </Label>
                 <Input
                   placeholder="E.g. My Favorite Mango Tree"
-                  className="h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                  className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                   value={formData.tree_name}
                   onChange={(e) => setFormData(p => ({ ...p, tree_name: e.target.value }))}
                 />
@@ -382,24 +382,24 @@ export default function RedesignedPlantTree() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <Label className="text-sm font-medium text-slate-700 mb-2 block">Planting Date</Label>
+                  <Label className="text-sm font-medium text-eco-ink mb-2 block">Planting Date</Label>
                   <div className="relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       type="date"
-                      className="pl-12 h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                       value={formData.planted_date}
                       onChange={(e) => setFormData(p => ({ ...p, planted_date: e.target.value }))}
                     />
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">Use the date the tree was planted.</p>
+                  <p className="text-xs text-eco-muted mt-1">Use the date the tree was planted.</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-slate-700 mb-2 block">Estimated Age (years)</Label>
+                  <Label className="text-sm font-medium text-eco-ink mb-2 block">Estimated Age (years)</Label>
                   <Input
                     type="number"
                     min="0"
-                    className="h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                    className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                     value={formData.estimated_age}
                     onChange={(e) => setFormData(p => ({ ...p, estimated_age: e.target.value }))}
                   />
@@ -407,9 +407,9 @@ export default function RedesignedPlantTree() {
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 block">Health</Label>
+                <Label className="text-sm font-medium text-eco-ink mb-2 block">Health</Label>
                 <select
-                  className="w-full h-12 bg-slate-50 border-transparent rounded-xl px-4 text-sm font-medium text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all"
+                  className="w-full h-12 bg-eco-bg border border-eco-border rounded-xl px-4 text-sm font-medium text-eco-ink outline-none focus:bg-white focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20 transition-all"
                   value={formData.health_status}
                   onChange={(e) => setFormData(p => ({ ...p, health_status: e.target.value }))}
                 >
@@ -422,19 +422,19 @@ export default function RedesignedPlantTree() {
           {/* STEP 2 — Location */}
           {step === 1 && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-              <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-emerald-600 shrink-0" />
-                <p className="text-sm text-emerald-800">
+              <div className="p-4 bg-eco-tint border border-eco-border rounded-xl flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-eco-link shrink-0" />
+                <p className="text-sm text-eco-ink">
                   <strong>Why we need your location:</strong> a verifier uses it to confirm the tree really
                   exists at the place you describe. You can capture it automatically or type the area name.
                 </p>
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 block">Area / Location Name</Label>
+                <Label className="text-sm font-medium text-eco-ink mb-2 block">Area / Location Name</Label>
                 <Input
                   placeholder="E.g. Backyard, City Park, Street 5..."
-                  className="h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                  className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                   value={formData.location_name}
                   onChange={(e) => setFormData(p => ({ ...p, location_name: e.target.value }))}
                 />
@@ -442,32 +442,32 @@ export default function RedesignedPlantTree() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Label className="text-sm font-medium text-slate-700 block">
-                    GPS Location <span className="text-rose-500">*</span>
+                  <Label className="text-sm font-medium text-eco-ink block">
+                    GPS Location <span className="text-eco-danger-text">*</span>
                   </Label>
                   <button
                     type="button"
                     onClick={captureLocation}
-                    className="flex items-center gap-1.5 text-sm font-medium text-emerald-600"
+                    className="flex items-center gap-1.5 text-sm font-medium text-eco-link hover:text-eco-deep"
                   >
                     <Navigation className="w-4 h-4" /> Use my location
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="relative">
-                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       placeholder="Latitude"
-                      className="pl-12 h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                       value={formData.latitude}
                       readOnly
                     />
                   </div>
                   <div className="relative">
-                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       placeholder="Longitude"
-                      className="pl-12 h-12 bg-slate-50 border-transparent focus:bg-white focus:border-emerald-500 rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
                       value={formData.longitude}
                       readOnly
                     />
@@ -480,9 +480,9 @@ export default function RedesignedPlantTree() {
           {/* STEP 3 — Photo */}
           {step === 2 && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-              <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl flex items-start gap-3">
-                <Camera className="w-5 h-5 text-emerald-600 shrink-0" />
-                <p className="text-sm text-emerald-800">
+              <div className="p-4 bg-eco-tint border border-eco-border rounded-xl flex items-start gap-3">
+                <Camera className="w-5 h-5 text-eco-link shrink-0" />
+                <p className="text-sm text-eco-ink">
                   <strong>What photo do we need?</strong> A clear, recent photo of your tree. This helps
                   the verifier confirm the tree's health and location.
                 </p>
@@ -497,19 +497,19 @@ export default function RedesignedPlantTree() {
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                     disabled={uploading}
                   />
-                  <div className={`border-4 border-dashed rounded-3xl p-12 text-center transition-all ${uploading ? 'border-emerald-200 bg-emerald-50' : 'border-slate-100 hover:border-emerald-200 hover:bg-emerald-50'}`}>
+                  <div className={`border-4 border-dashed rounded-3xl p-12 text-center transition-all ${uploading ? 'border-eco-deep bg-eco-tint' : 'border-eco-border hover:border-eco-deep hover:bg-eco-tint'}`}>
                     {uploading ? (
                       <div className="flex flex-col items-center">
-                        <Loader2 className="w-12 h-12 text-emerald-500 animate-spin mb-4" />
-                        <p className="text-sm font-semibold text-emerald-800">Uploading photo...</p>
+                        <Loader2 className="w-12 h-12 text-eco-deep animate-spin mb-4" />
+                        <p className="text-sm font-semibold text-eco-ink">Uploading photo...</p>
                       </div>
                     ) : (
                       <>
-                        <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                          <Upload className="w-8 h-8 text-slate-400" />
+                        <div className="w-16 h-16 bg-eco-tint rounded-2xl flex items-center justify-center mx-auto mb-4">
+                          <Upload className="w-8 h-8 text-eco-muted" />
                         </div>
-                        <p className="text-sm font-semibold text-slate-700">Tap to choose a photo</p>
-                        <p className="text-xs text-slate-400 mt-2">PNG or JPG, up to 10MB</p>
+                        <p className="text-sm font-semibold text-eco-ink">Tap to choose a photo</p>
+                        <p className="text-xs text-eco-muted mt-2">PNG or JPG, up to 10MB</p>
                       </>
                     )}
                   </div>
@@ -521,7 +521,7 @@ export default function RedesignedPlantTree() {
                     <button
                       type="button"
                       onClick={() => setFormData(p => ({ ...p, photo_url: "", ipfs_hash: "" }))}
-                      className="bg-white/20 backdrop-blur-md p-4 rounded-full hover:bg-rose-500 transition-colors"
+                      className="bg-white/20 backdrop-blur-md p-4 rounded-full hover:bg-eco-danger transition-colors"
                     >
                       <Trash2 className="w-6 h-6 text-white" />
                     </button>
@@ -549,20 +549,20 @@ export default function RedesignedPlantTree() {
           )}
 
           {error && (
-            <div className="mt-4 p-4 bg-rose-50 border border-rose-100 rounded-xl flex items-start gap-3">
-              <Info className="w-5 h-5 text-rose-500 shrink-0" />
-              <p className="text-sm font-medium text-rose-700">{error}</p>
+            <div className="mt-4 p-4 bg-red-50 border border-eco-danger/30 rounded-xl flex items-start gap-3">
+              <Info className="w-5 h-5 text-eco-danger-text shrink-0" />
+              <p className="text-sm font-medium text-eco-danger-text">{error}</p>
             </div>
           )}
 
           {/* Navigation buttons */}
-          <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100">
+          <div className="flex items-center justify-between mt-8 pt-6 border-t border-eco-border">
             {step > 0 ? (
               <Button
                 type="button"
                 onClick={goBack}
                 variant="outline"
-                className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border-eco-border text-eco-ink hover:bg-eco-tint"
               >
                 <ChevronLeft className="w-4 h-4" /> Back
               </Button>
@@ -572,7 +572,7 @@ export default function RedesignedPlantTree() {
               <Button
                 type="submit"
                 disabled={submitting || uploading}
-                className="h-12 px-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold inline-flex items-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70"
+                className="h-12 px-6 bg-eco-lime hover:bg-eco-lime/90 text-eco-deep rounded-xl font-semibold inline-flex items-center gap-2 shadow-sm disabled:opacity-70"
               >
                 {submitting ? (<><Loader2 className="w-5 h-5 animate-spin" /> Submitting...</>) : (<><ShieldCheck className="w-5 h-5" /> Submit My Tree</>)}
               </Button>
@@ -580,7 +580,7 @@ export default function RedesignedPlantTree() {
               <Button
                 type="button"
                 onClick={goNext}
-                className="h-12 px-6 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold inline-flex items-center gap-2 shadow-lg shadow-emerald-200"
+                className="h-12 px-6 bg-eco-lime hover:bg-eco-lime/90 text-eco-deep rounded-xl font-semibold inline-flex items-center gap-2 shadow-sm"
               >
                 Continue <ChevronRight className="w-4 h-4" />
               </Button>
@@ -591,17 +591,17 @@ export default function RedesignedPlantTree() {
         {/* Technical details — collapsed for beginners */}
         <button
           onClick={() => setShowTech(!showTech)}
-          className="mt-6 mx-auto flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-emerald-700"
+          className="mt-6 mx-auto flex items-center gap-2 text-xs font-medium text-eco-muted hover:text-eco-link"
         >
           <Globe className="w-4 h-4" /> Technical Details (for advanced users)
         </button>
         {showTech && (
-          <div className="mt-3 bg-white rounded-2xl p-6 border border-slate-100 text-sm space-y-2">
-            <p className="text-slate-600">
+          <div className="mt-3 bg-white rounded-2xl p-6 border border-eco-border text-sm space-y-2">
+            <p className="text-eco-ink">
               Your tree is recorded securely and given a unique token, with your photo stored on IPFS.
               You don't need to understand these details to use EcoChain.
             </p>
-            <p className="text-xs text-slate-400">IPFS hash: <span className="font-mono">{formData.ipfs_hash || '—'}</span></p>
+            <p className="text-xs text-eco-muted">IPFS hash: <span className="font-mono">{formData.ipfs_hash || '—'}</span></p>
           </div>
         )}
       </div>
@@ -610,8 +610,8 @@ export default function RedesignedPlantTree() {
 }
 
 const ReviewRow = ({ label, value }) => (
-  <div className="bg-slate-50 rounded-xl p-4">
-    <p className="text-xs text-slate-500 mb-0.5">{label}</p>
-    <p className="text-sm font-medium text-slate-800">{value}</p>
+  <div className="bg-eco-tint border border-eco-border rounded-xl p-4">
+    <p className="text-xs text-eco-muted mb-0.5">{label}</p>
+    <p className="text-sm font-medium text-eco-ink">{value}</p>
   </div>
 );
