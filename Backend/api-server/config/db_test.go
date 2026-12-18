@@ -1,28 +1,38 @@
 package config
 
 import (
+	"fmt"
+	"net/url"
+	"os"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"ecochain-backend/models"
 
 	"github.com/glebarez/sqlite"
 	"github.com/google/uuid"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
+var indexTestSchemaSeq atomic.Uint64
+
 func setupIndexTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
+	if dsn := strings.TrimSpace(os.Getenv("TEST_DB_DSN")); dsn != "" {
+		return setupIndexPostgresDB(t, dsn)
+	}
+
 	db, err := gorm.Open(sqlite.Open("file::memory:"), &gorm.Config{TranslateError: true})
 	if err != nil {
 		t.Fatal("failed to open test db:", err)
 	}
-	db.AutoMigrate(
-		&models.User{}, &models.Tree{}, &models.CarbonCredit{},
-		&models.Verification{}, &models.CutReport{}, &models.EnvironmentalLoss{},
-		&models.ReplantationDebt{}, &models.ReplacementTree{}, &models.CompensationRecord{},
-		&models.ActivityLog{}, &models.RestorationCertificate{},
-		&models.MarketplaceListing{}, &models.MarketplaceTransaction{}, &models.CreditLedger{},
-	)
+	for _, model := range AllModels() {
+		if err := db.AutoMigrate(model); err != nil {
+			t.Fatalf("failed to automigrate %T: %v", model, err)
+		}
+	}
 	sqlDB, err := db.DB()
 	if err == nil {
 		t.Cleanup(func() { sqlDB.Close() })
@@ -30,14 +40,59 @@ func setupIndexTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func setupIndexPostgresDB(t *testing.T, dsn string) *gorm.DB {
+	t.Helper()
+	schema := fmt.Sprintf("test_cfg_idx_%d_%d", os.Getpid(), indexTestSchemaSeq.Add(1))
+	adminDB, err := gorm.Open(postgres.New(postgres.Config{
+		DSN:                  dsn,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{})
+	if err != nil {
+		t.Fatal("failed to connect to TEST_DB_DSN:", err)
+	}
+	if err := adminDB.Exec(fmt.Sprintf(`CREATE SCHEMA "%s"`, schema)).Error; err != nil {
+		t.Fatalf("failed to create schema %q: %v", schema, err)
+	}
+
+	scopedDSN := dsn
+	if lower := strings.ToLower(dsn); strings.HasPrefix(lower, "postgres://") || strings.HasPrefix(lower, "postgresql://") {
+		if u, parseErr := url.Parse(dsn); parseErr == nil {
+			q := u.Query()
+			q.Set("search_path", schema)
+			u.RawQuery = q.Encode()
+			scopedDSN = u.String()
+		}
+	} else {
+		scopedDSN = dsn + " search_path=" + schema
+	}
+
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		DSN:                  scopedDSN,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{TranslateError: true})
+	if err != nil {
+		t.Fatalf("failed to open scoped postgres schema %q: %v", schema, err)
+	}
+	for _, model := range AllModels() {
+		if err := db.AutoMigrate(model); err != nil {
+			t.Fatalf("failed to automigrate %T: %v", model, err)
+		}
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			sqlDB.Close()
+		}
+		_ = adminDB.Exec(fmt.Sprintf(`DROP SCHEMA IF EXISTS "%s" CASCADE`, schema)).Error
+		if sqlAdmin, err := adminDB.DB(); err == nil {
+			sqlAdmin.Close()
+		}
+	})
+	return db
+}
+
 func indexExists(t *testing.T, db *gorm.DB, name string) bool {
 	t.Helper()
-	var sql string
-	if err := db.Raw(`SELECT sql FROM sqlite_master WHERE type='index' AND name = ?`, name).
-		Scan(&sql).Error; err != nil {
-		t.Fatalf("failed to look up index %s: %v", name, err)
-	}
-	return sql != ""
+	return indexDefinition(db, name) != ""
 }
 
 func TestCreateIntegrityIndexes_CreatesAllIndexes(t *testing.T) {

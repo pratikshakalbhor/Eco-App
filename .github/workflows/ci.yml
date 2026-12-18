@@ -57,6 +57,22 @@ jobs:
   backend:
     name: Backend – Vet, Coverage & Race
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ecochain
+          POSTGRES_PASSWORD: ecochain_test_password
+          POSTGRES_DB: ecochain_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DB_DSN: postgres://ecochain:ecochain_test_password@localhost:5432/ecochain_test?sslmode=disable
     defaults:
       run:
         working-directory: Backend/api-server

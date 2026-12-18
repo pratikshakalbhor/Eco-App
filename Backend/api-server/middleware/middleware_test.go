@@ -2,24 +2,28 @@ package middleware
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"ecochain-backend/config"
+	"ecochain-backend/internal/testdb"
 	"ecochain-backend/models"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glebarez/sqlite"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testdb.CleanupPackages()
+	os.Exit(code)
+}
 
 // testJWTSecret must be at least 32 characters, mirroring the startup
 // validation that refuses to start with a short JWT_SECRET.
@@ -31,25 +35,11 @@ func setupTestEnv(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 }
 
-// setupAuthTestDB initializes a throwaway SQLite database for middleware tests
+// setupAuthTestDB initializes an isolated test database for middleware tests
 // that exercise role resolution from the database.
 func setupAuthTestDB(t *testing.T) {
 	t.Helper()
-	dsn := fmt.Sprintf("file:%s?journal_mode=WAL&busy_timeout=5000",
-		filepath.ToSlash(filepath.Join(t.TempDir(), "ecochain-auth-test.db")))
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{TranslateError: true})
-	if err != nil {
-		t.Fatal("failed to open test db:", err)
-	}
-	if err := db.AutoMigrate(&models.User{}); err != nil {
-		t.Fatal("failed to automigrate:", err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatal("failed to get sql db:", err)
-	}
-	t.Cleanup(func() { sqlDB.Close() })
-	config.DB = db
+	testdb.Open(t, "middleware")
 	ClearRoleCacheForTest()
 }
 

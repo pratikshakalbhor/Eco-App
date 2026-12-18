@@ -9,21 +9,27 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"ecochain-backend/config"
+	"ecochain-backend/internal/testdb"
 	"ecochain-backend/models"
 	"ecochain-backend/services"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glebarez/sqlite"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testdb.CleanupPackages()
+	os.Exit(code)
+}
 
 // testSecret must be at least 32 characters, mirroring the startup
 // validation that refuses to start with a short JWT_SECRET.
@@ -40,26 +46,7 @@ func setupTestEnv(t *testing.T) {
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	dsn := fmt.Sprintf("file:%s?journal_mode=WAL&busy_timeout=5000",
-		filepath.ToSlash(filepath.Join(t.TempDir(), "ecochain-test.db")))
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		TranslateError: true,
-	})
-	if err != nil {
-		t.Fatal("failed to open test db:", err)
-	}
-	db.AutoMigrate(
-		&models.User{}, &models.Tree{}, &models.CarbonCredit{},
-		&models.Verification{}, &models.CutReport{}, &models.EnvironmentalLoss{},
-		&models.ReplantationDebt{}, &models.ReplacementTree{}, &models.CompensationRecord{},
-		&models.ActivityLog{}, &models.RestorationCertificate{},
-		&models.MarketplaceListing{}, &models.MarketplaceTransaction{}, &models.CreditLedger{},
-	)
-	sqlDB, err := db.DB()
-	if err == nil {
-		t.Cleanup(func() { sqlDB.Close() })
-	}
-	config.DB = db
+	db := testdb.Open(t, "controllers")
 	ResetNonceLimitersForTest()
 	return db
 }
@@ -1100,6 +1087,151 @@ func TestBuyCredits_PartiallySoldListingRemainsBuyable(t *testing.T) {
 	}
 }
 
+// TestBuyCredits_ConcurrentBuyersCannotOversellListing launches multiple
+// concurrent buyers behind a start barrier. On PostgreSQL, lockRow(tx) issues
+// SELECT ... FOR UPDATE so purchases serialize at the row lock and never
+// oversell. On SQLite (which ignores FOR UPDATE), concurrent writers can hit
+// SQLITE_BUSY under WAL contention; we assert no oversell occurs on either
+// backend and require exact serialization on PostgreSQL.
+func TestBuyCredits_ConcurrentBuyersCannotOversellListing(t *testing.T) {
+	setupTestEnv(t)
+	setupMarketplaceEnv(t)
+
+	db := setupTestDB(t)
+	r := setupRouter(db)
+	r.POST("/api/marketplace/buy", BuyCredits)
+
+	// 10 credits total; 8 buyers each try to buy 4 -> at most 2 can succeed.
+	listing := createTestListing(t, db, "0xseller", 10)
+	acceptPayment(t)
+
+	const workers = 8
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	codes := make(chan int, workers)
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		txHash := fmt.Sprintf("0xconcurrent_buy_%d", i)
+		go func(hash string) {
+			defer wg.Done()
+			<-start
+			w := postBuy(t, r, map[string]interface{}{
+				"listing_id":    listing.ID.String(),
+				"amount_to_buy": 4,
+				"tx_hash":       hash,
+			})
+			codes <- w.Code
+		}(txHash)
+	}
+
+	close(start)
+	wg.Wait()
+	close(codes)
+
+	okCount := 0
+	badReqCount := 0
+	busyCount := 0
+	for code := range codes {
+		switch code {
+		case http.StatusOK:
+			okCount++
+		case http.StatusBadRequest:
+			badReqCount++
+		case http.StatusInternalServerError:
+			busyCount++
+		default:
+			t.Fatalf("unexpected status code in concurrent BuyCredits: %d", code)
+		}
+	}
+
+	isPostgres := db.Dialector != nil && db.Dialector.Name() == "postgres"
+	if isPostgres {
+		if okCount != 2 || badReqCount != workers-2 || busyCount != 0 {
+			t.Fatalf("expected 2 successes and %d 400s via SELECT FOR UPDATE on Postgres, got ok=%d 400=%d 500=%d",
+				workers-2, okCount, badReqCount, busyCount)
+		}
+	} else if okCount < 1 || okCount > 2 {
+		t.Fatalf("expected 1..2 successes without overselling on SQLite, got ok=%d 400=%d 500=%d",
+			okCount, badReqCount, busyCount)
+	}
+
+	var reloaded models.MarketplaceListing
+	if err := db.First(&reloaded, "id = ?", listing.ID).Error; err != nil {
+		t.Fatal("failed to reload listing:", err)
+	}
+	if reloaded.CreditsSold > reloaded.CreditsTotal {
+		t.Fatalf("listing oversold: sold=%v total=%v", reloaded.CreditsSold, reloaded.CreditsTotal)
+	}
+	if reloaded.CreditsSold != float64(okCount*4) {
+		t.Fatalf("credits_sold mismatch: got %v, want %v", reloaded.CreditsSold, float64(okCount*4))
+	}
+}
+
+// TestBuyCredits_ConcurrentSameTxHashOnlyOneSucceeds proves the unique index on
+// marketplace_transactions.tx_hash prevents concurrent replay of one payment.
+func TestBuyCredits_ConcurrentSameTxHashOnlyOneSucceeds(t *testing.T) {
+	setupTestEnv(t)
+	setupMarketplaceEnv(t)
+
+	db := setupTestDB(t)
+	r := setupRouter(db)
+	r.POST("/api/marketplace/buy", BuyCredits)
+
+	listing := createTestListing(t, db, "0xseller", 20)
+	acceptPayment(t)
+
+	const workers = 8
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	codes := make(chan int, workers)
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			w := postBuy(t, r, map[string]interface{}{
+				"listing_id":    listing.ID.String(),
+				"amount_to_buy": 1,
+				"tx_hash":       "0xshared_concurrent_tx",
+			})
+			codes <- w.Code
+		}()
+	}
+
+	close(start)
+	wg.Wait()
+	close(codes)
+
+	okCount := 0
+	conflictCount := 0
+	for code := range codes {
+		switch code {
+		case http.StatusOK:
+			okCount++
+		case http.StatusConflict:
+			conflictCount++
+		case http.StatusInternalServerError:
+			if db.Dialector != nil && db.Dialector.Name() == "postgres" {
+				t.Fatalf("unexpected 500 on Postgres during concurrent replay test")
+			}
+		default:
+			t.Fatalf("unexpected status code in concurrent replay test: %d", code)
+		}
+	}
+
+	if okCount != 1 {
+		t.Fatalf("expected exactly 1 purchase for shared tx_hash, got ok=%d conflict=%d", okCount, conflictCount)
+	}
+	if db.Dialector != nil && db.Dialector.Name() == "postgres" && conflictCount != workers-1 {
+		t.Fatalf("expected %d conflicts on Postgres, got %d", workers-1, conflictCount)
+	}
+	if n := countTransactions(t, db, listing.ID); n != 1 {
+		t.Fatalf("expected 1 transaction row, got %d", n)
+	}
+}
+
 // ─────────────────────────────────────────────────
 // Marketplace listing tests
 // ─────────────────────────────────────────────────
@@ -1298,15 +1430,11 @@ func TestBuyCredits_UniqueIndexRejectsDuplicateTxHashAtDatabaseLevel(t *testing.
 	// The replay guard must be enforced by the database, not by application
 	// logic, so that two concurrent requests carrying the same hash cannot
 	// both succeed.
-	var indexSQL string
-	if err := db.Raw(`SELECT sql FROM sqlite_master WHERE type='index' AND name='uni_marketplace_transactions_tx_hash'`).
-		Scan(&indexSQL).Error; err != nil {
-		t.Fatalf("failed to look up the index: %v", err)
-	}
+	indexSQL := config.IndexDefinition(db, "uni_marketplace_transactions_tx_hash")
 	if indexSQL == "" {
 		t.Fatal("expected a unique index on marketplace_transactions.tx_hash to exist")
 	}
-	if !strings.Contains(indexSQL, "UNIQUE") {
+	if !strings.Contains(strings.ToUpper(indexSQL), "UNIQUE") {
 		t.Errorf("expected the index to be UNIQUE, got: %s", indexSQL)
 	}
 

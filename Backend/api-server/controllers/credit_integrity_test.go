@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"ecochain-backend/config"
 	"ecochain-backend/models"
 
 	"github.com/gin-gonic/gin"
@@ -117,6 +120,75 @@ func TestVerifyTree_SecondCallReturns409AndIssuesNoSecondCredit(t *testing.T) {
 	}
 
 	// XP must only have been awarded once.
+	var planterAfter models.User
+	db.First(&planterAfter, "id = ?", planter.ID)
+	if planterAfter.XPPoints != 100 {
+		t.Errorf("expected 100 XP, got %d", planterAfter.XPPoints)
+	}
+}
+
+// TestVerifyTree_ConcurrentDoubleCallOnlyOneSucceeds launches multiple
+// concurrent VerifyTree calls behind a start barrier. On PostgreSQL,
+// lockRow(tx) executes SELECT ... FOR UPDATE so only one goroutine verifies
+// the tree and issues credits while the rest receive 409 Conflict.
+func TestVerifyTree_ConcurrentDoubleCallOnlyOneSucceeds(t *testing.T) {
+	setupTestEnv(t)
+	t.Setenv("RPC_URL", "")
+	db := setupTestDB(t)
+
+	planter := createTestUser(t, db, "0xplanter", "user")
+	tree := createTestTree(t, db, planter.ID, "PENDING_VERIFICATION", "oak")
+
+	r := setupIntegrityRouter(uuid.New(), "0xverifier")
+	r.POST("/api/trees/:id/verify", VerifyTree)
+
+	const workers = 8
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	codes := make(chan int, workers)
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			w := postJSON(t, r, "/api/trees/"+tree.ID.String()+"/verify", map[string]interface{}{
+				"status": "VERIFIED",
+			})
+			codes <- w.Code
+		}()
+	}
+
+	close(start)
+	wg.Wait()
+	close(codes)
+
+	okCount := 0
+	conflictCount := 0
+	busyCount := 0
+	for code := range codes {
+		switch code {
+		case http.StatusOK:
+			okCount++
+		case http.StatusConflict:
+			conflictCount++
+		case http.StatusInternalServerError:
+			busyCount++
+		default:
+			t.Fatalf("unexpected status code in concurrent VerifyTree: %d", code)
+		}
+	}
+
+	if okCount != 1 {
+		t.Fatalf("expected exactly 1 verification to succeed, got ok=%d 409=%d 500=%d", okCount, conflictCount, busyCount)
+	}
+	if db.Dialector != nil && db.Dialector.Name() == "postgres" && conflictCount != workers-1 {
+		t.Fatalf("expected %d 409 conflicts via SELECT FOR UPDATE on Postgres, got 409=%d 500=%d",
+			workers-1, conflictCount, busyCount)
+	}
+	if n := countCredits(t, db, tree.ID, "verification_reward"); n != 1 {
+		t.Fatalf("expected exactly 1 credit row, got %d", n)
+	}
 	var planterAfter models.User
 	db.First(&planterAfter, "id = ?", planter.ID)
 	if planterAfter.XPPoints != 100 {
@@ -379,17 +451,12 @@ func TestIntegrityIndexesAreUniqueAndPresent(t *testing.T) {
 	}
 
 	for name, table := range expected {
-		var sql string
-		err := db.Raw(`SELECT sql FROM sqlite_master WHERE type='index' AND name = ?`, name).
-			Scan(&sql).Error
-		if err != nil {
-			t.Fatalf("failed to look up index %s: %v", name, err)
-		}
+		sql := config.IndexDefinition(db, name)
 		if sql == "" {
 			t.Errorf("expected index %s to exist on %s", name, table)
 			continue
 		}
-		if !contains(sql, "UNIQUE") {
+		if !contains(strings.ToUpper(sql), "UNIQUE") {
 			t.Errorf("expected index %s to be UNIQUE, got: %s", name, sql)
 		}
 	}
@@ -397,10 +464,8 @@ func TestIntegrityIndexesAreUniqueAndPresent(t *testing.T) {
 	// Regression: the composite index name was once applied only to
 	// carbon_credits.type, producing a single-column unique index that allowed
 	// one verification_reward per table instead of one per tree.
-	var carbonIndex string
-	db.Raw(`SELECT sql FROM sqlite_master WHERE type='index' AND name = 'uni_carbon_credits_tree_id_type'`).
-		Scan(&carbonIndex)
-	if !contains(carbonIndex, "tree_id") {
+	carbonIndex := config.IndexDefinition(db, "uni_carbon_credits_tree_id_type")
+	if !contains(strings.ToLower(carbonIndex), "tree_id") {
 		t.Errorf("the carbon credit uniqueness index must cover tree_id, got: %s", carbonIndex)
 	}
 }
