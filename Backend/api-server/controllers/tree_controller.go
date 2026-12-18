@@ -2,10 +2,12 @@ package controllers
 
 import (
 	"ecochain-backend/config"
+	"ecochain-backend/middleware"
 	"ecochain-backend/models"
 	"ecochain-backend/services"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"time"
@@ -118,13 +120,81 @@ func RegisterTree(c *gin.Context) {
 	})
 }
 
+// PublicTree is the projection returned by public tree endpoints. It never
+// exposes the planter's wallet address or the full user record.
+type PublicTree struct {
+	ID                 uuid.UUID  `json:"id"`
+	TreeID             string     `json:"tree_id"`
+	Species            string     `json:"species"`
+	Nickname           string     `json:"nickname"`
+	Status             string     `json:"status"`
+	HealthStatus       string     `json:"health_status"`
+	Latitude           float64    `json:"latitude"`
+	Longitude          float64    `json:"longitude"`
+	Location           string     `json:"location"`
+	ImageURL           string     `json:"image_url"`
+	IPFSHash           string     `json:"ipfs_hash"`
+	BlockchainTokenID  string     `json:"blockchain_token_id"`
+	CarbonAbsorptionRate float64  `json:"carbon_absorption_rate"`
+	PlantedAt          time.Time  `json:"planted_at"`
+	IsReplacement      bool       `json:"is_replacement"`
+	CreatedAt          time.Time  `json:"created_at"`
+}
+
+// round3 rounds a coordinate to 3 decimals (~100 m) so public endpoints do
+// not reveal precise locations.
+func round3(v float64) float64 {
+	return math.Round(v*1000) / 1000
+}
+
+// toPublicTree builds a PublicTree from a model. Full-precision coordinates
+// are only revealed to the tree's owner, a verifier, or an admin; everyone
+// else sees coordinates rounded to ~100 m.
+func toPublicTree(t models.Tree, callerID string, callerRole string) PublicTree {
+	fullPrecision := false
+	if callerID != "" && t.PlanterID.String() == callerID {
+		fullPrecision = true
+	}
+	if callerRole == "verifier" || callerRole == "admin" {
+		fullPrecision = true
+	}
+	lat, lng := t.Latitude, t.Longitude
+	if !fullPrecision {
+		lat = round3(lat)
+		lng = round3(lng)
+	}
+	return PublicTree{
+		ID:                   t.ID,
+		TreeID:               t.TreeID,
+		Species:              t.Species,
+		Nickname:             t.Nickname,
+		Status:               t.Status,
+		HealthStatus:         t.HealthStatus,
+		Latitude:             lat,
+		Longitude:            lng,
+		Location:             t.Location,
+		ImageURL:             t.PhotoURL,
+		IPFSHash:             t.IPFSHash,
+		BlockchainTokenID:    t.BlockchainTokenID,
+		CarbonAbsorptionRate: t.CarbonAbsorptionRate,
+		PlantedAt:            t.PlantedAt,
+		IsReplacement:        t.IsReplacement,
+		CreatedAt:            t.CreatedAt,
+	}
+}
+
 func GetAllTrees(c *gin.Context) {
+	callerID, callerRole, _ := middleware.CurrentUser(c)
 	var trees []models.Tree
-	if err := config.DB.Preload("Planter").Preload("CutReport").Preload("Verifications").Find(&trees).Error; err != nil {
+	if err := config.DB.Find(&trees).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch trees"})
 		return
 	}
-	c.JSON(http.StatusOK, trees)
+	public := make([]PublicTree, 0, len(trees))
+	for _, t := range trees {
+		public = append(public, toPublicTree(t, callerID, callerRole))
+	}
+	c.JSON(http.StatusOK, public)
 }
 
 func VerifyTree(c *gin.Context) {
@@ -196,6 +266,11 @@ func VerifyTree(c *gin.Context) {
 	// Lock the tree row for the rest of the transaction. Without the lock two
 	// concurrent verifications could both observe PENDING_VERIFICATION and
 	// both issue credits.
+	if _, err := uuid.Parse(treeID); err != nil {
+		tx.Rollback()
+		c.JSON(http.StatusNotFound, gin.H{"error": "Tree not found"})
+		return
+	}
 	var tree models.Tree
 	if err := lockRow(tx).First(&tree, "id = ?", treeID).Error; err != nil {
 		tx.Rollback()
@@ -361,16 +436,22 @@ func VerifyTree(c *gin.Context) {
 }
 
 func GetTreeByID(c *gin.Context) {
+	callerID, callerRole, _ := middleware.CurrentUser(c)
 	treeID := c.Param("id")
 	var tree models.Tree
-	if err := config.DB.Preload("Planter").Preload("CutReport").Preload("Verifications").First(&tree, "id = ?", treeID).Error; err != nil {
-		// Try searching by tree_id string if UUID fails
-		if errSearch := config.DB.Preload("Planter").Preload("CutReport").Preload("Verifications").First(&tree, "tree_id = ?", treeID).Error; errSearch != nil {
+	found := false
+	if _, err := uuid.Parse(treeID); err == nil {
+		if err := config.DB.First(&tree, "id = ?", treeID).Error; err == nil {
+			found = true
+		}
+	}
+	if !found {
+		if errSearch := config.DB.First(&tree, "tree_id = ?", treeID).Error; errSearch != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Tree not found"})
 			return
 		}
 	}
-	c.JSON(http.StatusOK, tree)
+	c.JSON(http.StatusOK, toPublicTree(tree, callerID, callerRole))
 }
 
 func GetMyTrees(c *gin.Context) {

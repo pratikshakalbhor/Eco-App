@@ -52,16 +52,43 @@ func GetMyDebts(c *gin.Context) {
 	c.JSON(http.StatusOK, enriched)
 }
 
+// debtViewable reports whether the caller may view a debt: owner, verifier,
+// or admin. Strangers get a 403 so the IDOR is closed without leaking which
+// debts exist beyond the not-found distinction.
+func debtViewable(c *gin.Context, debt models.ReplantationDebt) bool {
+	callerWalletRaw, _ := c.Get("walletAddress")
+	callerWallet := fmt.Sprintf("%v", callerWalletRaw)
+	callerRoleRaw, _ := c.Get("role")
+	callerRole := fmt.Sprintf("%v", callerRoleRaw)
+
+	if callerRole == "admin" || callerRole == "verifier" {
+		return true
+	}
+	if callerWallet != "" && strings.EqualFold(debt.OwnerWallet, callerWallet) {
+		return true
+	}
+	return false
+}
+
 // GetDebtByID — GET /api/debt/:id
 // Returns a single debt with full replacement tree progress.
 func GetDebtByID(c *gin.Context) {
 	debtID := c.Param("id")
+	if _, err := uuid.Parse(debtID); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
+		return
+	}
 
 	var debt models.ReplantationDebt
 	if err := config.DB.
 		Preload("ReplacementTrees").
 		First(&debt, "id = ?", debtID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
+		return
+	}
+
+	if !debtViewable(c, debt) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Not authorized to view this debt"})
 		return
 	}
 
@@ -131,6 +158,10 @@ func LinkTreeToDebt(c *gin.Context) {
 	walletAddress := fmt.Sprintf("%v", walletAddressRaw)
 
 	// Validate debt
+	if _, err := uuid.Parse(debtID); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
+		return
+	}
 	var debt models.ReplantationDebt
 	if err := config.DB.First(&debt, "id = ?", debtID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
@@ -348,10 +379,19 @@ func GetAllDebts(c *gin.Context) {
 // GetCertificateData — GET /api/debt/:id/certificate
 func GetCertificateData(c *gin.Context) {
 	debtID := c.Param("id")
+	if _, err := uuid.Parse(debtID); err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
+		return
+	}
 
 	var debt models.ReplantationDebt
 	if err := config.DB.First(&debt, "id = ?", debtID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Debt not found"})
+		return
+	}
+
+	if !debtViewable(c, debt) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Not authorized to view this certificate"})
 		return
 	}
 

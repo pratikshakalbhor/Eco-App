@@ -3,11 +3,14 @@ package controllers
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"ecochain-backend/models"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
@@ -128,6 +131,119 @@ func TestGetTreeAllPublic_FiltersAndReturnsIPFSHash(t *testing.T) {
 	json.Unmarshal(pines.Body.Bytes(), &trees)
 	if len(trees) != 1 || trees[0].Species != "pine" {
 		t.Errorf("expected only the pine, got %+v", trees)
+	}
+}
+
+func TestGetTreeAllPublic_EscapesLikeWildcards(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	user := createTestUser(t, db, "0xlike", "user")
+	createTestTree(t, db, user.ID, "VERIFIED", "white_oak")
+	createTestTree(t, db, user.ID, "VERIFIED", "white pine")
+	createTestTree(t, db, user.ID, "VERIFIED", "100% maple")
+
+	r := setupRouter(db)
+	r.GET("/api/trees/all", GetTreeAllPublic)
+
+	// "%" must be treated as a literal character, not match every species.
+	pct := postJSONTo(t, r, "GET", "/api/trees/all?species=%25", nil)
+	var pctTrees []PublicTree
+	if err := json.Unmarshal(pct.Body.Bytes(), &pctTrees); err != nil {
+		t.Fatalf("failed to decode percent response: %v", err)
+	}
+	if len(pctTrees) != 1 || pctTrees[0].Species != "100% maple" {
+		t.Fatalf("expected only '100%% maple' for species=%%, got %+v", pctTrees)
+	}
+
+	// "_" must be treated as a literal underscore, not a single-char wildcard.
+	under := postJSONTo(t, r, "GET", "/api/trees/all?species=_", nil)
+	var underTrees []PublicTree
+	if err := json.Unmarshal(under.Body.Bytes(), &underTrees); err != nil {
+		t.Fatalf("failed to decode underscore response: %v", err)
+	}
+	if len(underTrees) != 1 || underTrees[0].Species != "white_oak" {
+		t.Fatalf("expected only 'white_oak' for species=_, got %+v", underTrees)
+	}
+}
+
+func TestPublicTreeEndpoints_RedactWalletAndRoundCoordinates(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+
+	owner := createTestUser(t, db, "0xowner_secret_wallet", "user")
+	stranger := createTestUser(t, db, "0xstranger", "user")
+	verifier := createTestUser(t, db, "0xverifier", "verifier")
+	admin := createTestUser(t, db, "0xadmin", "admin")
+
+	tree := createTestTree(t, db, owner.ID, "VERIFIED", "banyan")
+	db.Model(&models.Tree{}).Where("id = ?", tree.ID).Updates(map[string]interface{}{
+		"latitude":  28.613945,
+		"longitude": 77.209441,
+	})
+
+	r := gin.New()
+	gin.SetMode(gin.TestMode)
+	r.GET("/api/trees", GetAllTrees)
+	r.GET("/api/trees/all", GetTreeAllPublic)
+	r.GET("/api/trees/:id", GetTreeByID)
+
+	// 1. Anonymous caller and stranger: no wallet/planter record, coordinates rounded to 3 decimals.
+	for _, path := range []string{"/api/trees", "/api/trees/all"} {
+		for _, tok := range []string{"", makeToken(stranger.ID.String(), stranger.WalletAddress, "user")} {
+			req, _ := http.NewRequest("GET", path, nil)
+			if tok != "" {
+				req.Header.Set("Authorization", "Bearer "+tok)
+			}
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200 on %s, got %d", path, w.Code)
+			}
+			body := w.Body.String()
+			for _, leak := range []string{"0xowner_secret_wallet", `"owner_wallet"`, `"planter"`, `"nonce"`} {
+				if strings.Contains(body, leak) {
+					t.Errorf("%s leaked %s in public response: %s", path, leak, body)
+				}
+			}
+			var got []PublicTree
+			if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got) != 1 {
+				t.Fatalf("unexpected decode on %s: %v", path, err)
+			}
+			if got[0].Latitude != 28.614 || got[0].Longitude != 77.209 {
+				t.Errorf("%s expected rounded coords (28.614, 77.209), got (%v, %v)", path, got[0].Latitude, got[0].Longitude)
+			}
+		}
+	}
+
+	// Single-tree endpoint for anonymous caller.
+	wAnon := postJSONTo(t, r, "GET", "/api/trees/"+tree.ID.String(), nil)
+	var singleAnon PublicTree
+	if err := json.Unmarshal(wAnon.Body.Bytes(), &singleAnon); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(wAnon.Body.String(), "0xowner_secret_wallet") || strings.Contains(wAnon.Body.String(), `"planter"`) {
+		t.Errorf("/api/trees/:id leaked owner or planter: %s", wAnon.Body.String())
+	}
+	if singleAnon.Latitude != 28.614 || singleAnon.Longitude != 77.209 {
+		t.Errorf("/api/trees/:id expected rounded coords, got (%v, %v)", singleAnon.Latitude, singleAnon.Longitude)
+	}
+
+	// 2. Owner, verifier, and admin receive full-precision coordinates.
+	for _, caller := range []models.User{owner, verifier, admin} {
+		req, _ := http.NewRequest("GET", "/api/trees/"+tree.ID.String(), nil)
+		req.Header.Set("Authorization", "Bearer "+makeToken(caller.ID.String(), caller.WalletAddress, caller.Role))
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200 for %s, got %d", caller.Role, w.Code)
+		}
+		var got PublicTree
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Latitude != 28.613945 || got.Longitude != 77.209441 {
+			t.Errorf("expected full precision for %s, got (%v, %v)", caller.Role, got.Latitude, got.Longitude)
+		}
 	}
 }
 

@@ -369,6 +369,45 @@ func TestGetAllTrees_WithData(t *testing.T) {
 	}
 }
 
+func TestGetAllTrees_PublicDoesNotLeakWalletOrExactCoordinates(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	user := createTestUser(t, db, "0xplanter", "user")
+	createTestTree(t, db, user.ID, "VERIFIED", "oak")
+
+	r := setupRouter(db)
+	r.GET("/api/trees", GetAllTrees)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/trees", nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+
+	body := w.Body.String()
+	// The planter wallet and full user record must not be returned publicly.
+	if strings.Contains(body, "0xtestwallet") {
+		t.Error("planter wallet leaked in public tree listing")
+	}
+	if strings.Contains(body, "OwnerWallet") {
+		t.Error("OwnerWallet field leaked in public tree listing")
+	}
+
+	var public []PublicTree
+	if err := json.Unmarshal(w.Body.Bytes(), &public); err != nil {
+		t.Fatal("failed to unmarshal public trees:", err)
+	}
+	if len(public) != 1 {
+		t.Fatalf("expected 1 tree, got %d", len(public))
+	}
+	// 28.6139 -> 28.614, 77.2090 -> 77.209 (3 decimals, about 100 m).
+	if public[0].Latitude != 28.614 || public[0].Longitude != 77.209 {
+		t.Errorf("expected coordinates rounded to 3 decimals, got %f/%f", public[0].Latitude, public[0].Longitude)
+	}
+}
+
 func TestGetTreeStats(t *testing.T) {
 	setupTestEnv(t)
 	db := setupTestDB(t)

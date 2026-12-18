@@ -2,9 +2,11 @@ package controllers
 
 import (
 	"ecochain-backend/config"
+	"ecochain-backend/middleware"
 	"ecochain-backend/models"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -27,7 +29,13 @@ func GetTreeHistory(c *gin.Context) {
 
 	// 1. Get tree for registration event
 	var tree models.Tree
-	if err := config.DB.First(&tree, "id = ? OR tree_id = ?", treeID, treeID).Error; err != nil {
+	var treeErr error
+	if _, err := uuid.Parse(treeID); err == nil {
+		treeErr = config.DB.First(&tree, "id = ? OR tree_id = ?", treeID, treeID).Error
+	} else {
+		treeErr = config.DB.First(&tree, "tree_id = ?", treeID).Error
+	}
+	if treeErr != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tree not found"})
 		return
 	}
@@ -106,24 +114,43 @@ func GetTreeHistory(c *gin.Context) {
 	})
 }
 
+// escapeLike escapes SQL LIKE wildcards and the escape character itself so a
+// user-supplied species fragment cannot match arbitrary rows.
+func escapeLike(s string) string {
+	s = strings.ReplaceAll(s, "\\", "\\\\")
+	s = strings.ReplaceAll(s, "%", "\\%")
+	s = strings.ReplaceAll(s, "_", "\\_")
+	return s
+}
+
 // GetTreeAllPublic — GET /api/trees/all
 // Returns all trees with coordinates for the Map (public - no auth required).
+// Coordinates are rounded to ~100 m unless the caller is authenticated as the
+// owner, a verifier, or an admin. The planter wallet is never exposed.
 func GetTreeAllPublic(c *gin.Context) {
-	trees := make([]models.Tree, 0)
+	callerID, callerRole, _ := middleware.CurrentUser(c)
 	status := c.Query("status")
 	species := c.Query("species")
 
-	query := config.DB.Select("id, tree_id, species, status, health_status, latitude, longitude, location, image_url, ip_fs_hash, owner_wallet, blockchain_token_id, carbon_absorption_rate, planted_at, is_replacement, created_at")
-
+	query := config.DB.Model(&models.Tree{})
 	if status != "" && status != "all" {
 		query = query.Where("status = ?", status)
 	}
 	if species != "" {
-		query = query.Where("species LIKE ?", "%"+species+"%")
+		escaped := escapeLike(species)
+		query = query.Where("species LIKE ? ESCAPE '\\'", "%"+escaped+"%")
 	}
 
-	query.Find(&trees)
-	c.JSON(http.StatusOK, trees)
+	var trees []models.Tree
+	if err := query.Find(&trees).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch trees"})
+		return
+	}
+	public := make([]PublicTree, 0, len(trees))
+	for _, t := range trees {
+		public = append(public, toPublicTree(t, callerID, callerRole))
+	}
+	c.JSON(http.StatusOK, public)
 }
 
 // UpdateTreeGrowth — PATCH /api/trees/:id/growth

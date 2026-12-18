@@ -272,3 +272,176 @@ func TestGetAllDebts_RedactsSensitiveFields(t *testing.T) {
 		}
 	}
 }
+
+func TestGetDebtByID_Authorization(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+
+	debt := createTestDebt(t, db, "0xOwnerWallet", "TREE-ORIG-IDOR", 3)
+
+	// Stranger receives 403.
+	strangerR := setupDebtRouter("0xstranger", "user")
+	strangerR.GET("/api/debt/:id", GetDebtByID)
+	w := httptest.NewRecorder()
+	strangerR.ServeHTTP(w, httptest.NewRequest("GET", "/api/debt/"+debt.ID.String(), nil))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for stranger on GetDebtByID, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// Owner (case-insensitive), verifier, and admin receive 200.
+	for _, tc := range []struct {
+		wallet string
+		role   string
+	}{
+		{"0xownerwallet", "user"},
+		{"0xverifier", "verifier"},
+		{"0xadmin", "admin"},
+	} {
+		r := setupDebtRouter(tc.wallet, tc.role)
+		r.GET("/api/debt/:id", GetDebtByID)
+		res := httptest.NewRecorder()
+		r.ServeHTTP(res, httptest.NewRequest("GET", "/api/debt/"+debt.ID.String(), nil))
+		if res.Code != http.StatusOK {
+			t.Fatalf("expected 200 for (%s, %s) on GetDebtByID, got %d: %s", tc.wallet, tc.role, res.Code, res.Body.String())
+		}
+	}
+
+	// Unknown debt returns 404.
+	missingRes := httptest.NewRecorder()
+	strangerR.ServeHTTP(missingRes, httptest.NewRequest("GET", "/api/debt/"+uuid.New().String(), nil))
+	if missingRes.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for missing debt, got %d", missingRes.Code)
+	}
+}
+
+func TestGetCertificateData_Authorization(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+
+	debt := createTestDebt(t, db, "0xOwnerWallet", "TREE-CERT-1", 3)
+	cert := models.RestorationCertificate{
+		ID:              uuid.New(),
+		CertificateID:   "CERT-TEST-001",
+		DebtID:          debt.ID,
+		IssuedTo:        debt.OwnerWallet,
+		OriginalTreeID:  debt.OriginalTreeID,
+		CO2RestoredKg:   150,
+		CreditsRestored: 0.15,
+		IssuedAt:        time.Now(),
+	}
+	if err := db.Create(&cert).Error; err != nil {
+		t.Fatalf("failed to seed certificate: %v", err)
+	}
+
+	// Stranger receives 403.
+	strangerR := setupDebtRouter("0xstranger", "user")
+	strangerR.GET("/api/debt/:id/certificate", GetCertificateData)
+	w := httptest.NewRecorder()
+	strangerR.ServeHTTP(w, httptest.NewRequest("GET", "/api/debt/"+debt.ID.String()+"/certificate", nil))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for stranger on GetCertificateData, got %d: %s", w.Code, w.Body.String())
+	}
+
+	// Owner (case-insensitive), verifier, and admin receive 200.
+	for _, tc := range []struct {
+		wallet string
+		role   string
+	}{
+		{"0xownerwallet", "user"},
+		{"0xverifier", "verifier"},
+		{"0xadmin", "admin"},
+	} {
+		r := setupDebtRouter(tc.wallet, tc.role)
+		r.GET("/api/debt/:id/certificate", GetCertificateData)
+		res := httptest.NewRecorder()
+		r.ServeHTTP(res, httptest.NewRequest("GET", "/api/debt/"+debt.ID.String()+"/certificate", nil))
+		if res.Code != http.StatusOK {
+			t.Fatalf("expected 200 for (%s, %s) on GetCertificateData, got %d: %s", tc.wallet, tc.role, res.Code, res.Body.String())
+		}
+	}
+}
+
+// -------------------------------------------------
+// IDOR: GetDebtByID / GetCertificateData
+// -------------------------------------------------
+
+func TestGetDebtByID_StrangerGets403(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	debt := createTestDebt(t, db, "0xowner", "TREE-1", 3)
+
+	r := setupDebtRouter("0xstranger", "user")
+	r.GET("/api/debt/:id", GetDebtByID)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/debt/"+debt.ID.String(), nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for a stranger, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestGetDebtByID_OwnerGets200(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	debt := createTestDebt(t, db, "0xowner", "TREE-1", 3)
+
+	r := setupDebtRouter("0xowner", "user")
+	r.GET("/api/debt/:id", GetDebtByID)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/debt/"+debt.ID.String(), nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for the owner, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestGetDebtByID_VerifierGets200(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	debt := createTestDebt(t, db, "0xowner", "TREE-1", 3)
+
+	r := setupDebtRouter("0xstranger", "verifier")
+	r.GET("/api/debt/:id", GetDebtByID)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/debt/"+debt.ID.String(), nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for a verifier, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestGetCertificateData_StrangerGets403(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	debt := createTestDebt(t, db, "0xowner", "TREE-1", 3)
+	cert := models.RestorationCertificate{
+		ID:             uuid.New(),
+		CertificateID:  "CERT-1",
+		DebtID:         debt.ID,
+		IssuedTo:       "0xowner",
+		OriginalTreeID: "TREE-1",
+		CO2RestoredKg:  1000,
+		CreditsRestored: 1,
+		IssuedAt:       time.Now(),
+	}
+	if err := db.Create(&cert).Error; err != nil {
+		t.Fatal("failed to create certificate:", err)
+	}
+
+	r := setupDebtRouter("0xstranger", "user")
+	r.GET("/api/debt/:id/certificate", GetCertificateData)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/debt/"+debt.ID.String()+"/certificate", nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for a stranger, got %d: %s", w.Code, w.Body.String())
+	}
+}

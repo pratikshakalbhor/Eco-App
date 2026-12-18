@@ -351,7 +351,7 @@ const MapPage = () => {
         </div>
       </div>
 
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style>{`
         @keyframes pulse {
           0% { transform: scale(0.95); opacity: 0.5; }
           70% { transform: scale(1.5); opacity: 0; }
@@ -373,7 +373,7 @@ const MapPage = () => {
           background: rgba(0,0,0,0.1);
           border-radius: 10px;
         }
-      `}} />
+      `}</style>
     </div>
   );
 };

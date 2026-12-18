@@ -362,10 +362,10 @@ func BuyCredits(c *gin.Context) {
 
 	// Update tree credits for seller
 	var tree models.Tree
-	if err := tx.First(&tree, "tree_id = ?", locked.TreeID).Error; err == nil {
+	if err := lockRow(tx).First(&tree, "tree_id = ?", locked.TreeID).Error; err == nil {
 		tx.Model(&tree).Updates(map[string]interface{}{
-			"credits_listed": tree.CreditsListed - input.AmountToBuy,
-			"credits_sold":   tree.CreditsSold + input.AmountToBuy,
+			"credits_listed": gorm.Expr("credits_listed - ?", input.AmountToBuy),
+			"credits_sold":   gorm.Expr("credits_sold + ?", input.AmountToBuy),
 		})
 	}
 
