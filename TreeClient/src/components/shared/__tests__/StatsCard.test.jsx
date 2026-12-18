@@ -44,6 +44,6 @@ describe('StatsCard Component', () => {
     const { container } = render(
       <StatsCard title="Test" value={0} icon={MockIcon} color="blue" />
     );
-    expect(container.innerHTML).toContain('from-blue-500');
+    expect(container.innerHTML).toContain('from-eco-deep-hover');
   });
 });

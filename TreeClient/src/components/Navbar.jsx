@@ -55,15 +55,15 @@ const Navbar = () => {
     <div className="flex items-center gap-6 relative" ref={dropdownRef}>
       
       {/* ── Carbon Balance Quick View ─────────────────────────────────── */}
-      <div className="hidden md:flex items-center gap-3 px-6 py-2.5 bg-emerald-50 border border-emerald-100 rounded-2xl group hover:bg-emerald-100 transition-all cursor-pointer shadow-sm">
-        <div className="w-8 h-8 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+      <div className="hidden md:flex items-center gap-3 px-6 py-2.5 bg-eco-tint border border-eco-border rounded-2xl group hover:bg-eco-bg transition-all cursor-pointer shadow-sm">
+        <div className="w-8 h-8 bg-eco-deep rounded-xl flex items-center justify-center text-eco-lime shadow-lg shadow-eco-deep/20">
           <Coins className="w-4 h-4" />
         </div>
         <div>
-          <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-1">Balance</p>
+          <p className="text-[9px] font-black text-eco-link uppercase tracking-widest leading-none mb-1">Balance</p>
           <div className="flex items-baseline gap-1">
-            <span className="text-sm font-black text-slate-900 tabular-nums">{balance?.available?.toFixed(3) || '0.000'}</span>
-            <span className="text-[9px] font-black text-emerald-500 uppercase">ECO</span>
+            <span className="text-sm font-black text-eco-ink tabular-nums">{balance?.available?.toFixed(3) || '0.000'}</span>
+            <span className="text-[9px] font-black text-eco-link uppercase">ECO</span>
           </div>
         </div>
       </div>
@@ -74,13 +74,13 @@ const Navbar = () => {
           onClick={() => setShowNotifications(!showNotifications)}
           className={`flex items-center justify-center w-12 h-12 rounded-2xl border transition-all relative ${
             showNotifications 
-              ? 'bg-emerald-50 text-emerald-600 border-emerald-100' 
-              : 'bg-slate-50 border-slate-100 text-slate-400 hover:bg-slate-100 hover:text-slate-600'
+              ? 'bg-eco-tint text-eco-deep border-eco-link/30' 
+              : 'bg-eco-bg border-eco-border text-eco-muted hover:bg-eco-tint hover:text-eco-deep'
           }`}
         >
           <Bell className="w-5 h-5" />
           {unseenCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-600 border-2 border-white rounded-full flex items-center justify-center text-[9px] font-black text-white shadow-lg shadow-orange-500/30 animate-pulse">
+            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-eco-deep border-2 border-white rounded-full flex items-center justify-center text-[9px] font-black text-eco-lime shadow-lg animate-pulse">
               {unseenCount}
             </span>
           )}
@@ -93,39 +93,39 @@ const Navbar = () => {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="absolute right-0 mt-3 w-80 bg-white border border-slate-100 rounded-3xl shadow-2xl overflow-hidden z-50 pointer-events-auto"
+              className="absolute right-0 mt-3 w-80 bg-white border border-eco-border rounded-3xl shadow-2xl overflow-hidden z-50 pointer-events-auto"
             >
-              <div className="p-5 border-b border-slate-50 flex items-center justify-between">
+              <div className="p-5 border-b border-eco-border flex items-center justify-between">
                 <div>
-                  <h4 className="font-black text-slate-800 text-sm">Actionable Alerts</h4>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Ecosystem Status Updates</p>
+                  <h4 className="font-black text-eco-ink text-sm">Actionable Alerts</h4>
+                  <p className="text-[9px] text-eco-muted font-bold uppercase tracking-wider">Ecosystem Status Updates</p>
                 </div>
                 <button 
                   onClick={() => refetchNotifications()}
-                  className="text-[9px] font-black text-emerald-600 hover:text-emerald-800 uppercase tracking-widest"
+                  className="text-[9px] font-black text-eco-link hover:text-eco-deep uppercase tracking-widest"
                 >
                   Refresh
                 </button>
               </div>
 
-              <div className="max-h-[320px] overflow-y-auto divide-y divide-slate-50">
+              <div className="max-h-[320px] overflow-y-auto divide-y divide-eco-border/60">
                 {notifications.length === 0 ? (
-                  <div className="p-8 text-center text-slate-300">
+                  <div className="p-8 text-center text-eco-muted">
                     <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
                     <p className="text-[10px] font-black uppercase tracking-wider">Inbox Clean</p>
                   </div>
                 ) : (
                   notifications.map((notif, i) => (
-                    <div key={i} className="p-4 hover:bg-slate-50 transition-colors flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center text-sm shrink-0">
+                    <div key={i} className="p-4 hover:bg-eco-bg transition-colors flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-eco-tint border border-eco-border text-eco-deep flex items-center justify-center text-sm shrink-0">
                         🌿
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className="inline-block px-2 py-0.5 bg-white border border-slate-100 rounded-full text-[8px] font-black uppercase text-emerald-600 tracking-wider mb-1">
+                        <span className="inline-block px-2 py-0.5 bg-eco-tint border border-eco-border rounded-full text-[8px] font-black uppercase text-eco-deep tracking-wider mb-1">
                           {notif.event_type}
                         </span>
-                        <p className="text-xs text-slate-700 font-bold leading-normal">{notif.description}</p>
-                        <div className="flex items-center gap-1 mt-1 text-[9px] text-slate-400 font-bold">
+                        <p className="text-xs text-eco-ink font-bold leading-normal">{notif.description}</p>
+                        <div className="flex items-center gap-1 mt-1 text-[9px] text-eco-muted font-bold">
                           <Clock className="w-3 h-3" />
                           {new Date(notif.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                         </div>
@@ -142,7 +142,7 @@ const Navbar = () => {
       {/* ── Logout Button ─────────────────────────────────────────────── */}
       <button
         onClick={handleLogout}
-        className="flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 text-slate-400 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-100 transition-all"
+        className="flex items-center justify-center w-12 h-12 rounded-2xl bg-eco-bg border border-eco-border text-eco-muted hover:bg-red-50 hover:text-eco-danger-text hover:border-eco-danger/30 transition-all"
         title="Logout"
       >
         <LogOut className="w-5 h-5" />

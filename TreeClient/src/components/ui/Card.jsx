@@ -2,7 +2,7 @@ import React from "react";
 
 export function Card({ children, className = "" }) {
   return (
-    <div className={`rounded-xl border bg-white shadow p-4 ${className}`}>
+    <div className={`rounded-xl border border-eco-border bg-white shadow p-4 ${className}`}>
       {children}
     </div>
   );
@@ -10,7 +10,7 @@ export function Card({ children, className = "" }) {
 
 export function CardHeader({ children, className = "" }) {
   return (
-    <div className={`border-b pb-3 mb-3 ${className}`}>
+    <div className={`border-b border-eco-border pb-3 mb-3 ${className}`}>
       {children}
     </div>
   );
@@ -18,7 +18,7 @@ export function CardHeader({ children, className = "" }) {
 
 export function CardTitle({ children, className = "" }) {
   return (
-    <h3 className={`text-lg font-semibold text-gray-900 ${className}`}>
+    <h3 className={`text-lg font-semibold text-eco-ink ${className}`}>
       {children}
     </h3>
   );

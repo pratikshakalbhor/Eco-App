@@ -8,7 +8,7 @@ export function Input({ id, type = "text", value, onChange, placeholder, classNa
       value={value}
       onChange={onChange}
       placeholder={placeholder}
-      className={`w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 ${className}`}
+      className={`w-full border border-eco-border text-eco-ink bg-white rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-eco-deep ${className}`}
       {...props}
     />
   );

@@ -31,7 +31,7 @@ const queryClient = new QueryClient({
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="h-screen flex items-center justify-center bg-[#0a0a0a] text-white text-sm font-black tracking-widest uppercase animate-pulse">Loading EcoChain...</div>;
+  if (loading) return <div className="h-screen flex items-center justify-center bg-eco-deep text-white text-sm font-black tracking-widest uppercase animate-pulse">Loading EcoChain...</div>;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 };
@@ -39,7 +39,7 @@ const ProtectedRoute = ({ children }) => {
 // Enforces role-based access — redirects non-authorized users to dashboard
 const RoleRoute = ({ children, allowedRoles }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-400 animate-pulse">Authenticating...</div>;
+  if (loading) return <div className="h-screen flex items-center justify-center bg-eco-bg text-sm text-eco-muted animate-pulse">Authenticating...</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!allowedRoles.includes(user.role)) return <Navigate to="/dashboard" replace />;
   return children;

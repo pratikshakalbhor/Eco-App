@@ -4,7 +4,7 @@ import { menuItemsData, journeyMenuItems, exploreMenuItems, adminMenuItems } fro
 import { useAuth } from '../hooks/authContext';
 
 const GroupLabel = ({ children }) => (
-  <p className="px-4 pt-5 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+  <p className="px-4 pt-5 pb-1.5 text-[10px] font-bold text-eco-muted uppercase tracking-widest">
     {children}
   </p>
 );
@@ -18,8 +18,8 @@ const MenuLink = ({ item, setSidebarOpen }) => {
       className={({ isActive }) =>
         `px-4 py-2.5 flex items-center gap-3 rounded-xl transition-all text-sm ${
           isActive
-            ? 'bg-emerald-50 text-emerald-700 font-semibold'
-            : 'hover:bg-gray-50 text-gray-600'
+            ? 'bg-eco-lime text-eco-deep font-semibold shadow-sm'
+            : 'hover:bg-eco-tint text-eco-ink hover:text-eco-deep'
         }`
       }
     >
@@ -35,7 +35,7 @@ const MenuItems = ({ setSidebarOpen }) => {
   const isVerifier = user?.role === 'verifier';
 
   return (
-    <div className="px-4 text-gray-600 space-y-0.5 font-medium py-4">
+    <div className="px-4 text-eco-ink space-y-0.5 font-medium py-4">
       {menuItemsData.map((item) => (
         <MenuLink key={item.id} item={item} setSidebarOpen={setSidebarOpen} />
       ))}
@@ -62,8 +62,8 @@ const MenuItems = ({ setSidebarOpen }) => {
               className={({ isActive }) =>
                 `px-4 py-2.5 flex items-center gap-3 rounded-xl transition-all text-sm ${
                   isActive
-                    ? 'bg-rose-50 text-rose-700 font-semibold'
-                    : 'hover:bg-gray-50 text-gray-600'
+                    ? 'bg-eco-lime text-eco-deep font-semibold shadow-sm'
+                    : 'hover:bg-eco-tint text-eco-ink hover:text-eco-deep'
                 }`
               }
             >

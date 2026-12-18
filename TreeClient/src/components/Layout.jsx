@@ -8,11 +8,11 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-eco-bg text-eco-ink overflow-hidden">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-0 bg-eco-ink/50 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -28,21 +28,21 @@ const Layout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Navbar */}
-        <header className="bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-6 h-16 shrink-0 z-20">
+        <header className="bg-white border-b border-eco-border flex items-center justify-between px-4 lg:px-6 h-16 shrink-0 z-20">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-lg hover:bg-gray-100 lg:hidden"
+              className="p-2 rounded-lg hover:bg-eco-tint lg:hidden"
             >
-              <Menu className="w-6 h-6 text-gray-600" />
+              <Menu className="w-6 h-6 text-eco-ink" />
             </button>
-            <h1 className="text-xl font-bold text-emerald-600 hidden sm:block">EcoChain</h1>
+            <h1 className="text-xl font-bold text-eco-deep hidden sm:block">EcoChain</h1>
           </div>
           <Navbar />
         </header>
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-4 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-eco-bg p-4 lg:p-8">
           <Outlet />
         </main>
       </div>

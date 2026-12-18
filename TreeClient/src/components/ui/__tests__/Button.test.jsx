@@ -8,10 +8,11 @@ describe('Button Component', () => {
     expect(screen.getByRole('button', { name: /click me/i })).toBeInTheDocument();
   });
 
-  it('applies default green styling', () => {
+  it('applies default brand styling', () => {
     render(<Button>Test</Button>);
     const btn = screen.getByRole('button');
-    expect(btn.className).toContain('bg-green-600');
+    expect(btn.className).toContain('bg-eco-lime');
+    expect(btn.className).toContain('text-eco-deep');
   });
 
   it('renders as disabled when disabled prop is true', () => {

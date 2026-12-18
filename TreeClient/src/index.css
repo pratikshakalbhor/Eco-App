@@ -2,17 +2,51 @@
 
 @import "tailwindcss";
 
+:root {
+  --eco-deep: #013C23;
+  --eco-deep-hover: #0B5A3A;
+  --eco-bg: #F7F9F7;
+  --eco-lime: #92FF5F;
+  --eco-ink: #0B1F17;
+  --eco-muted: #4A6358;
+  --eco-link: #1F7A3A;
+  --eco-danger: #E5484D;
+  --eco-danger-text: #C6282E;
+  --eco-warn: #F59E0B;
+  --eco-warn-text: #92400E;
+  --eco-border: #DDE6E0;
+  --eco-tint: #EAF3EC;
+}
 
-
+@theme {
+  --color-eco-deep: #013C23;
+  --color-eco-deep-hover: #0B5A3A;
+  --color-eco-bg: #F7F9F7;
+  --color-eco-lime: #92FF5F;
+  --color-eco-ink: #0B1F17;
+  --color-eco-muted: #4A6358;
+  --color-eco-link: #1F7A3A;
+  --color-eco-danger: #E5484D;
+  --color-eco-danger-text: #C6282E;
+  --color-eco-warn: #F59E0B;
+  --color-eco-warn-text: #92400E;
+  --color-eco-border: #DDE6E0;
+  --color-eco-tint: #EAF3EC;
+}
 
 * {
   font-family: "Outfit", sans-serif;
   scroll-behavior: smooth;
 }
 
+body {
+  background-color: var(--eco-bg);
+  color: var(--eco-ink);
+}
+
 ::selection {
-  background-color: #10b981;
-  color: white;
+  background-color: var(--eco-lime);
+  color: var(--eco-deep);
 }
 
 /* Custom Scrollbar */
@@ -21,16 +55,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--eco-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #C3D2C8;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #10b981;
+  background: var(--eco-link);
 }
 
 .no-scrollbar::-webkit-scrollbar {

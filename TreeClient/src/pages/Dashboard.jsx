@@ -62,12 +62,12 @@ export default function EcoChainDashboard() {
   const loading = isStatsLoading || isTreesLoading;
 
   return (
-    <div className="min-h-screen bg-[#f3f8f4] py-8 px-6 lg:px-10">
+    <div className="min-h-screen bg-eco-bg py-8 px-6 lg:px-10">
       <div className="max-w-[1100px] mx-auto space-y-10">
 
         {loading ? (
           <div className="flex items-center justify-center py-32">
-            <Activity className="w-10 h-10 text-emerald-500 animate-pulse" />
+            <Activity className="w-10 h-10 text-eco-deep animate-pulse" />
           </div>
         ) : (
           <>
@@ -75,11 +75,11 @@ export default function EcoChainDashboard() {
             <motion.section
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f3d2a] via-[#155c3e] to-[#0a2e1e] p-8 lg:p-12 shadow-xl"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-eco-deep via-eco-deep-hover to-eco-deep p-8 lg:p-12 shadow-xl"
             >
-              <div className="absolute -top-16 -right-16 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl" />
+              <div className="absolute -top-16 -right-16 w-72 h-72 bg-eco-lime/10 rounded-full blur-3xl" />
               <div className="relative">
-                <p className="text-emerald-300 text-xs font-semibold tracking-wide mb-3">
+                <p className="text-eco-lime text-xs font-semibold tracking-wide mb-3">
                   Welcome to EcoChain 🌱
                 </p>
                 <h1 className="text-3xl lg:text-4xl font-bold text-white leading-tight max-w-2xl">
@@ -89,7 +89,7 @@ export default function EcoChainDashboard() {
                 <div className="flex flex-wrap gap-3 mt-8">
                   <button
                     onClick={() => navigate('/planttree')}
-                    className="flex items-center gap-2 bg-white text-emerald-800 font-semibold px-6 py-3 rounded-xl hover:bg-emerald-50 transition shadow-lg"
+                    className="flex items-center gap-2 bg-eco-lime text-eco-deep font-semibold px-6 py-3 rounded-xl hover:bg-eco-lime/90 transition shadow-lg"
                   >
                     <TreePine className="w-5 h-5" />
                     Plant Your First Tree
@@ -107,25 +107,25 @@ export default function EcoChainDashboard() {
 
             {/* ── YOUR JOURNEY ───────────────────────────────────── */}
             <section>
-              <h2 className="text-lg font-bold text-slate-900 mb-5">Your EcoChain Journey</h2>
+              <h2 className="text-lg font-bold text-eco-ink mb-5">Your EcoChain Journey</h2>
               <div className="grid md:grid-cols-5 gap-3">
                 {JOURNEY.map(({ step, title, desc, icon: Icon, path }, i) => (
                   <button
                     key={step}
                     onClick={() => navigate(path)}
-                    className="group bg-white rounded-2xl p-5 border border-emerald-50 shadow-sm hover:shadow-md hover:border-emerald-200 transition text-left"
+                    className="group bg-white rounded-2xl p-5 border border-eco-border shadow-sm hover:shadow-md hover:border-eco-link/40 transition text-left"
                   >
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-full bg-eco-lime text-eco-deep font-bold text-xs flex items-center justify-center">
                         {step}
                       </span>
                       {i < JOURNEY.length - 1 && (
-                        <ArrowRight className="w-4 h-4 text-slate-300 hidden lg:block" />
+                        <ArrowRight className="w-4 h-4 text-eco-muted hidden lg:block" />
                       )}
                     </div>
-                    <Icon className="w-6 h-6 text-emerald-600 mb-2" />
-                    <h3 className="font-semibold text-slate-800 text-sm leading-tight">{title}</h3>
-                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">{desc}</p>
+                    <Icon className="w-6 h-6 text-eco-link mb-2" />
+                    <h3 className="font-semibold text-eco-ink text-sm leading-tight">{title}</h3>
+                    <p className="text-xs text-eco-muted mt-1 leading-relaxed">{desc}</p>
                   </button>
                 ))}
               </div>
@@ -133,7 +133,7 @@ export default function EcoChainDashboard() {
 
             {/* ── KEY NUMBERS (beginner metrics) ─────────────────── */}
             <section>
-              <h2 className="text-lg font-bold text-slate-900 mb-5">Your Progress</h2>
+              <h2 className="text-lg font-bold text-eco-ink mb-5">Your Progress</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <MetricCard title="My Trees" value={myTrees.length} icon={TreesIcon} accent="emerald" />
                 <MetricCard title="Verified Trees" value={verifiedTrees.length} icon={ShieldCheck} accent="teal" />
@@ -150,28 +150,28 @@ export default function EcoChainDashboard() {
             {/* ── RECENT TREES ───────────────────────────────────── */}
             <section>
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-bold text-slate-900">Your Trees</h2>
+                <h2 className="text-lg font-bold text-eco-ink">Your Trees</h2>
                 <button
                   onClick={() => navigate('/mytrees')}
-                  className="flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:text-emerald-900"
+                  className="flex items-center gap-1 text-sm font-semibold text-eco-link hover:text-eco-deep"
                 >
                   View all <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
 
               {myTrees.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-emerald-50 shadow-sm p-10 text-center">
-                  <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <TreePine className="w-8 h-8 text-emerald-600" />
+                <div className="bg-white rounded-2xl border border-eco-border shadow-sm p-10 text-center">
+                  <div className="w-16 h-16 bg-eco-tint rounded-full flex items-center justify-center mx-auto mb-4">
+                    <TreePine className="w-8 h-8 text-eco-deep" />
                   </div>
-                  <h3 className="font-bold text-slate-800 text-lg mb-1">You haven't registered a tree yet</h3>
-                  <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
+                  <h3 className="font-bold text-eco-ink text-lg mb-1">You haven't registered a tree yet</h3>
+                  <p className="text-eco-muted text-sm max-w-md mx-auto mb-6">
                     Start by registering your first planted tree. Once submitted, you can track its
                     verification and environmental impact here.
                   </p>
                   <button
                     onClick={() => navigate('/planttree')}
-                    className="inline-flex items-center gap-2 bg-emerald-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-emerald-700 transition"
+                    className="inline-flex items-center gap-2 bg-eco-lime text-eco-deep font-semibold px-6 py-3 rounded-xl hover:bg-eco-lime/90 transition"
                   >
                     <TreePine className="w-5 h-5" /> Plant Your First Tree
                   </button>
@@ -196,29 +196,29 @@ export default function EcoChainDashboard() {
 
 const MetricCard = ({ title, value, icon: Icon, accent = 'emerald', decimals = 0 }) => {
   const accents = {
-    emerald: 'bg-emerald-50 text-emerald-700',
-    teal: 'bg-teal-50 text-teal-700',
-    sky: 'bg-sky-50 text-sky-700',
-    rose: 'bg-rose-50 text-rose-700',
-    slate: 'bg-slate-50 text-slate-600',
+    emerald: 'bg-eco-tint text-eco-deep',
+    teal: 'bg-eco-tint text-eco-link',
+    sky: 'bg-eco-lime/40 text-eco-deep',
+    rose: 'bg-red-50 text-eco-danger-text',
+    slate: 'bg-eco-bg text-eco-muted',
   };
   return (
-    <div className="bg-white rounded-2xl p-5 border border-emerald-50 shadow-sm">
+    <div className="bg-white rounded-2xl p-5 border border-eco-border shadow-sm">
       <div className={`w-9 h-9 rounded-xl ${accents[accent]} flex items-center justify-center mb-3`}>
         <Icon className="w-5 h-5" />
       </div>
-      <p className="text-xs text-slate-500 mb-0.5">{title}</p>
-      <p className="text-2xl font-bold text-slate-900 tabular-nums">{Number(value).toFixed(decimals)}</p>
+      <p className="text-xs text-eco-muted mb-0.5">{title}</p>
+      <p className="text-2xl font-bold text-eco-ink tabular-nums">{Number(value).toFixed(decimals)}</p>
     </div>
   );
 };
 
 const STATUS_LABEL = {
-  PENDING_VERIFICATION: { text: 'Awaiting Verification', color: 'text-amber-600 bg-amber-50' },
-  VERIFIED: { text: 'Verified', color: 'text-emerald-700 bg-emerald-50' },
-  REJECTED: { text: 'Needs Attention', color: 'text-rose-600 bg-rose-50' },
-  CUT_REPORTED: { text: 'Reported', color: 'text-orange-600 bg-orange-50' },
-  CUT_CONFIRMED: { text: 'Needs Attention', color: 'text-rose-600 bg-rose-50' },
+  PENDING_VERIFICATION: { text: 'Awaiting Verification', color: 'text-eco-warn-text bg-amber-50' },
+  VERIFIED: { text: 'Verified', color: 'text-eco-deep bg-eco-lime/40' },
+  REJECTED: { text: 'Needs Attention', color: 'text-eco-danger-text bg-red-50' },
+  CUT_REPORTED: { text: 'Reported', color: 'text-eco-warn-text bg-amber-100' },
+  CUT_CONFIRMED: { text: 'Needs Attention', color: 'text-eco-danger-text bg-red-50' },
 };
 
 const TreePreviewCard = ({ tree, onClick }) => {
@@ -226,17 +226,17 @@ const TreePreviewCard = ({ tree, onClick }) => {
   return (
     <button
       onClick={onClick}
-      className="group bg-white rounded-2xl overflow-hidden border border-emerald-50 shadow-sm hover:shadow-md transition text-left"
+      className="group bg-white rounded-2xl overflow-hidden border border-eco-border shadow-sm hover:shadow-md transition text-left"
     >
       <div className="h-36 overflow-hidden">
         <img src={cleanImageUrl(tree.image_url)} alt={tree.species} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
       </div>
       <div className="p-4">
         <div className="flex items-center justify-between mb-1">
-          <h3 className="font-semibold text-slate-800">{tree.species}</h3>
+          <h3 className="font-semibold text-eco-ink">{tree.species}</h3>
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${s.color}`}>{s.text}</span>
         </div>
-        <p className="text-xs text-slate-500">{tree.location || 'Location pending'}</p>
+        <p className="text-xs text-eco-muted">{tree.location || 'Location pending'}</p>
       </div>
     </button>
   );
@@ -246,10 +246,10 @@ const TreePreviewCard = ({ tree, onClick }) => {
 const AdvancedStats = ({ stats }) => {
   const [open, setOpen] = useState(false);
   return (
-    <section className="border-t border-slate-200 pt-6">
+    <section className="border-t border-eco-border pt-6">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-700"
+        className="flex items-center gap-2 text-sm font-semibold text-eco-muted hover:text-eco-ink"
       >
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         Advanced Registry Overview
