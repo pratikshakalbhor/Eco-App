@@ -89,15 +89,15 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-eco-ink/60 backdrop-blur-md">
       <motion.div 
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white w-full max-w-xl rounded-[3rem] shadow-2xl overflow-hidden relative"
+        className="bg-white border border-eco-border w-full max-w-xl rounded-[3rem] shadow-2xl overflow-hidden relative"
       >
         <button 
           onClick={onClose}
-          className="absolute top-8 right-8 w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all z-10"
+          className="absolute top-8 right-8 w-10 h-10 rounded-2xl bg-eco-tint border border-eco-border flex items-center justify-center text-eco-muted hover:bg-red-50 hover:text-eco-danger-text transition-all z-10"
         >
           <X className="w-5 h-5" />
         </button>
@@ -105,30 +105,30 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
         <div className="p-12">
             {step === 'success' ? (
                 <div className="text-center py-12 space-y-6">
-                    <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-                        <CheckCircle2 className="w-12 h-12 text-emerald-600" />
+                    <div className="w-24 h-24 bg-eco-deep rounded-full flex items-center justify-center mx-auto">
+                        <CheckCircle2 className="w-12 h-12 text-eco-lime" />
                     </div>
                     <div className="space-y-2">
-                        <h2 className="text-3xl font-black text-slate-900">Purchase Successful!</h2>
-                        <p className="text-slate-500 font-medium">Your credits have been credited to your EcoChain account.</p>
+                        <h2 className="text-3xl font-black text-eco-ink">Purchase Successful!</h2>
+                        <p className="text-eco-muted font-medium">Your credits have been credited to your EcoChain account.</p>
                     </div>
                 </div>
             ) : (
                 <div className="space-y-10">
                     <div>
                         <div className="flex items-center gap-2 mb-2">
-                            <CreditCard className="w-4 h-4 text-emerald-600" />
-                            <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Verify & Purchase</span>
+                            <CreditCard className="w-4 h-4 text-eco-link" />
+                            <span className="text-[10px] font-black text-eco-link uppercase tracking-widest">Verify & Purchase</span>
                         </div>
-                        <h2 className="text-4xl font-black text-slate-900 tracking-tight">Buy Carbon Credits</h2>
-                        <p className="text-slate-400 font-medium text-sm mt-1">Listing: <span className="text-slate-700 font-bold">{listing.species} Tree Credits</span></p>
+                        <h2 className="text-4xl font-black text-eco-ink tracking-tight">Buy Carbon Credits</h2>
+                        <p className="text-eco-muted font-medium text-sm mt-1">Listing: <span className="text-eco-ink font-bold">{listing.species} Tree Credits</span></p>
                     </div>
 
                     <div className="space-y-6">
                         <div className="space-y-3">
                             <div className="flex justify-between items-end">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Enter Amount (Credits)</label>
-                                <span className="text-[10px] font-bold text-emerald-600 uppercase">Max: {available.toFixed(3)}</span>
+                                <label className="text-[10px] font-black text-eco-muted uppercase tracking-widest">Enter Amount (Credits)</label>
+                                <span className="text-[10px] font-bold text-eco-link uppercase">Max: {available.toFixed(3)}</span>
                             </div>
                             <div className="relative">
                                 <input 
@@ -136,34 +136,34 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                                     value={amount}
                                     onChange={(e) => setAmount(e.target.value)}
                                     placeholder="0.000"
-                                    className="w-full h-20 px-8 bg-slate-50 rounded-3xl border-2 border-slate-50 focus:border-emerald-500 focus:bg-white text-3xl font-black tabular-nums transition-all outline-none"
+                                    className="w-full h-20 px-8 bg-eco-tint rounded-3xl border-2 border-eco-border focus:border-eco-deep focus:bg-white text-3xl font-black text-eco-ink tabular-nums transition-all outline-none"
                                 />
-                                <div className="absolute right-8 top-1/2 -translate-y-1/2 text-slate-300 font-black uppercase text-xs tracking-widest">ECO</div>
+                                <div className="absolute right-8 top-1/2 -translate-y-1/2 text-eco-muted font-black uppercase text-xs tracking-widest">ECO</div>
                             </div>
                         </div>
 
-                        <div className="bg-slate-50 rounded-[2rem] p-8 space-y-5 border border-slate-100">
+                        <div className="bg-eco-tint rounded-[2rem] p-8 space-y-5 border border-eco-border">
                             <div className="flex justify-between items-center tabular-nums">
-                                <span className="text-xs font-bold text-slate-500 uppercase">Subtotal</span>
-                                <span className="text-lg font-black text-slate-900">₹{subtotal.toLocaleString()}</span>
+                                <span className="text-xs font-bold text-eco-muted uppercase">Subtotal</span>
+                                <span className="text-lg font-black text-eco-ink">₹{subtotal.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between items-center tabular-nums">
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-bold text-slate-500 uppercase">Platform Fee</span>
-                                    <Info className="w-3 h-3 text-slate-300" title={`${feePercent}% of the subtotal, deducted from the amount you pay.`} />
+                                    <span className="text-xs font-bold text-eco-muted uppercase">Platform Fee</span>
+                                    <Info className="w-3 h-3 text-eco-muted" title={`${feePercent}% of the subtotal, deducted from the amount you pay.`} />
                                 </div>
-                                <span className="text-lg font-black text-slate-900">₹{fee.toFixed(2)}</span>
+                                <span className="text-lg font-black text-eco-ink">₹{fee.toFixed(2)}</span>
                             </div>
                             <div className="flex justify-between items-center tabular-nums">
-                                <span className="text-xs font-bold text-slate-400 uppercase">Seller Receives</span>
-                                <span className="text-sm font-bold text-slate-500">₹{sellerReceived.toLocaleString()}</span>
+                                <span className="text-xs font-bold text-eco-muted uppercase">Seller Receives</span>
+                                <span className="text-sm font-bold text-eco-muted">₹{sellerReceived.toLocaleString()}</span>
                             </div>
-                            <div className="h-px bg-slate-200" />
+                            <div className="h-px bg-eco-border" />
                             <div className="flex justify-between items-center">
-                                <span className="text-xs font-black text-emerald-600 uppercase">Total to Pay</span>
+                                <span className="text-xs font-black text-eco-link uppercase">Total to Pay</span>
                                 <div className="text-right">
-                                    <p className="text-3xl font-black text-slate-900 tabular-nums leading-none">₹{total.toLocaleString()}</p>
-                                    <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-tight">≈ {ethEquivalent} ETH</p>
+                                    <p className="text-3xl font-black text-eco-ink tabular-nums leading-none">₹{total.toLocaleString()}</p>
+                                    <p className="text-xs font-bold text-eco-muted mt-2 uppercase tracking-tight">≈ {ethEquivalent} ETH</p>
                                 </div>
                             </div>
                         </div>
@@ -173,10 +173,10 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                         <motion.div
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
-                            className="bg-amber-50 p-4 rounded-2xl flex items-center gap-3 border border-amber-100"
+                            className="bg-amber-50 p-4 rounded-2xl flex items-center gap-3 border border-eco-warn/40"
                         >
-                            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                            <p className="text-xs font-bold text-amber-700">{configError}</p>
+                            <AlertCircle className="w-5 h-5 text-eco-warn-text flex-shrink-0" />
+                            <p className="text-xs font-bold text-eco-warn-text">{configError}</p>
                         </motion.div>
                     )}
 
@@ -184,10 +184,10 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                         <motion.div 
                             initial={{ opacity: 0, x: -10 }} 
                             animate={{ opacity: 1, x: 0 }}
-                            className="bg-rose-50 p-4 rounded-2xl flex items-center gap-3 border border-rose-100"
+                            className="bg-red-50 p-4 rounded-2xl flex items-center gap-3 border border-eco-danger/30"
                         >
-                            <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-                            <p className="text-xs font-bold text-rose-600">{error}</p>
+                            <AlertCircle className="w-5 h-5 text-eco-danger-text flex-shrink-0" />
+                            <p className="text-xs font-bold text-eco-danger-text">{error}</p>
                         </motion.div>
                     )}
 
@@ -195,7 +195,7 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                         <Button
                             onClick={handleBuy}
                             disabled={isPaying || !amount || !paymentConfig}
-                            className="w-full h-16 rounded-2xl bg-slate-900 hover:bg-emerald-600 text-white font-black uppercase text-[11px] tracking-widest shadow-2xl shadow-slate-900/20 gap-3 flex items-center transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full h-16 rounded-2xl bg-eco-lime hover:bg-eco-lime/90 text-eco-deep font-black uppercase text-[11px] tracking-widest shadow-sm gap-3 flex items-center transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isPaying ? (
                                 <>
@@ -209,8 +209,8 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                                 </>
                             )}
                         </Button>
-                        <p className="text-center text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-6 flex items-center justify-center gap-2">
-                            <ShieldCheck className="w-3 h-3" />
+                        <p className="text-center text-[9px] text-eco-muted font-bold uppercase tracking-widest mt-6 flex items-center justify-center gap-2">
+                            <ShieldCheck className="w-3 h-3 text-eco-link" />
                             Secured by MetaMask · Platform Ledger Sync Enabled
                         </p>
                     </div>

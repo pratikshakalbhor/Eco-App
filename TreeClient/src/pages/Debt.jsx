@@ -87,34 +87,32 @@ export default function Debt() {
   }, [myTrees, searchTerm]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAF9] py-12 px-6 lg:px-12">
+    <div className="min-h-screen bg-eco-tint py-12 px-6 lg:px-12">
       <div className="max-w-7xl mx-auto space-y-10">
         
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="rounded-[2.5rem] bg-gradient-to-br from-eco-deep via-eco-deep-hover to-eco-deep p-8 lg:p-10 text-white shadow-xl flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-2 bg-emerald-100 rounded-xl">
-                <Sprout className="w-5 h-5 text-emerald-700" />
-              </div>
-              <span className="text-[10px] font-black text-emerald-800 uppercase tracking-[0.2em]">Replantation</span>
+            <div className="inline-flex items-center gap-2 mb-4 bg-eco-lime text-eco-deep px-3.5 py-1.5 rounded-full">
+              <Sprout className="w-4 h-4 text-eco-deep" />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em]">Replantation</span>
             </div>
-            <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Replant & Balance</h1>
-            <p className="text-slate-500 mt-2 text-lg max-w-2xl">
+            <h1 className="text-4xl font-bold text-white tracking-tight">Replant & Balance</h1>
+            <p className="text-eco-mint mt-2 text-lg max-w-2xl">
               When a tree is cut, we ask that you plant replacement trees to restore its environmental impact. Here you can track and complete that requirement.
             </p>
           </div>
 
-          <div className="flex bg-slate-100 p-1.5 rounded-2xl">
+          <div className="flex bg-eco-deep/80 border border-white/15 p-1.5 rounded-2xl shrink-0">
             <button 
               onClick={() => setActiveTab('active')}
-              className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'active' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'active' ? 'bg-eco-lime text-eco-deep shadow-sm' : 'text-eco-mint hover:text-white'}`}
             >
               Active Debts ({debts.filter(d => d.status !== 'CLEARED').length})
             </button>
             <button 
               onClick={() => setActiveTab('cleared')}
-              className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'cleared' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'cleared' ? 'bg-eco-lime text-eco-deep shadow-sm' : 'text-eco-mint hover:text-white'}`}
             >
               Cleared ({debts.filter(d => d.status === 'CLEARED').length})
             </button>
@@ -136,18 +134,18 @@ export default function Debt() {
             ))}
           </AnimatePresence>
           {filteredDebts.length === 0 && !debtsLoading && (
-            <div className="py-24 text-center bg-white rounded-3xl border border-dashed border-slate-200">
+            <div className="py-24 text-center bg-white rounded-3xl border border-dashed border-eco-border shadow-sm">
                {activeTab === 'active' ? (
                  <>
-                   <CheckCircle2 className="w-16 h-16 text-emerald-200 mx-auto mb-4" />
-                   <p className="text-slate-500 font-semibold text-lg">No replantation needed right now</p>
-                   <p className="text-slate-400 text-sm mt-1 max-w-md mx-auto">You have no pending replantation requirements. If a tree is ever reported as cut, it will appear here.</p>
+                   <CheckCircle2 className="w-16 h-16 text-eco-link/40 mx-auto mb-4" />
+                   <p className="text-eco-ink font-semibold text-lg">No replantation needed right now</p>
+                   <p className="text-eco-muted text-sm mt-1 max-w-md mx-auto">You have no pending replantation requirements. If a tree is ever reported as cut, it will appear here.</p>
                  </>
                ) : (
                  <>
-                   <Calendar className="w-16 h-16 text-emerald-100 mx-auto mb-4" />
-                   <p className="text-slate-500 font-semibold text-lg">No resolved replantations yet</p>
-                   <p className="text-slate-400 text-sm mt-1">Trees you've successfully replanted will appear here.</p>
+                   <Calendar className="w-16 h-16 text-eco-link/40 mx-auto mb-4" />
+                   <p className="text-eco-ink font-semibold text-lg">No resolved replantations yet</p>
+                   <p className="text-eco-muted text-sm mt-1">Trees you've successfully replanted will appear here.</p>
                  </>
                )}
             </div>
@@ -159,32 +157,32 @@ export default function Debt() {
       {/* Linking Modal */}
       <AnimatePresence>
         {isLinking && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-eco-ink/50 backdrop-blur-sm">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+              className="bg-white border border-eco-border w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             >
-              <div className="p-10 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+              <div className="p-10 border-b border-eco-border flex justify-between items-center bg-eco-tint">
                 <div>
-                  <h3 className="text-2xl font-black text-slate-900 tracking-tight">Link Replacement Tree</h3>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Choose one of your verified trees</p>
+                  <h3 className="text-2xl font-black text-eco-ink tracking-tight">Link Replacement Tree</h3>
+                  <p className="text-xs font-bold text-eco-muted uppercase tracking-widest mt-1">Choose one of your verified trees</p>
                 </div>
-                <button onClick={() => setIsLinking(null)} className="w-12 h-12 rounded-2xl bg-white border border-slate-100 flex items-center justify-center hover:bg-slate-50 transition-colors">
-                  <Plus className="w-6 h-6 rotate-45 text-slate-400" />
+                <button onClick={() => setIsLinking(null)} className="w-12 h-12 rounded-2xl bg-white border border-eco-border flex items-center justify-center hover:bg-eco-bg transition-colors">
+                  <Plus className="w-6 h-6 rotate-45 text-eco-muted" />
                 </button>
               </div>
 
               <div className="p-10 flex-1 overflow-y-auto space-y-6">
                 <div className="relative">
-                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-eco-muted" />
                   <input 
                     type="text" 
                     placeholder="Search trees by Species or ID..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full h-16 pl-14 pr-6 bg-slate-100 rounded-2xl border-none text-slate-900 font-bold placeholder:text-slate-400 focus:ring-2 ring-emerald-500/20 transition-all"
+                    className="w-full h-16 pl-14 pr-6 bg-eco-bg rounded-2xl border border-eco-border text-eco-ink font-bold placeholder:text-eco-muted focus:border-eco-deep focus:ring-2 ring-eco-deep/15 outline-none transition-all"
                   />
                 </div>
 
@@ -200,25 +198,25 @@ export default function Debt() {
                         ownerWallet: tree.owner_wallet
                       })}
                       disabled={linkTreeMutation.isLoading}
-                      className="flex items-center justify-between p-6 bg-white border border-slate-100 rounded-3xl hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-900/5 transition-all text-left group"
+                      className="flex items-center justify-between p-6 bg-white border border-eco-border rounded-3xl hover:border-eco-deep hover:shadow-lg transition-all text-left group"
                     >
                       <div className="flex items-center gap-4">
                         <img src={cleanImageUrl(tree.image_url)} className="w-14 h-14 rounded-2xl object-cover" />
                         <div>
-                          <p className="text-sm font-black text-slate-900 uppercase">{tree.species}</p>
-                          <p className="text-[10px] font-mono text-slate-400">{tree.tree_id}</p>
+                          <p className="text-sm font-black text-eco-ink uppercase">{tree.species}</p>
+                          <p className="text-[10px] font-mono text-eco-muted">{tree.tree_id}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
-                        <Badge className="bg-emerald-50 text-emerald-600 border-0 uppercase text-[9px] font-black">Verified Asset</Badge>
-                        <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                        <Badge className="bg-eco-tint text-eco-link border border-eco-border uppercase text-[9px] font-black">Verified Asset</Badge>
+                        <div className="w-10 h-10 rounded-xl bg-eco-tint text-eco-deep flex items-center justify-center group-hover:bg-eco-lime group-hover:text-eco-deep transition-all">
                           {linkTreeMutation.isLoading ? <Activity className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
                         </div>
                       </div>
                     </button>
                   ))}
                   {availableTrees.length === 0 && (
-                    <div className="py-10 text-center text-slate-400 font-black uppercase text-xs tracking-widest">
+                    <div className="py-10 text-center text-eco-muted font-black uppercase text-xs tracking-widest">
                       No matching verified trees found.
                     </div>
                   )}
@@ -241,28 +239,28 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay }}
-      className={`bg-white rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden group hover:shadow-xl hover:shadow-slate-200/50 transition-all ${isCleared ? 'opacity-80 grayscale-[0.5]' : ''}`}
+      className={`bg-white rounded-[3rem] border border-eco-border shadow-sm overflow-hidden group hover:shadow-xl transition-all ${isCleared ? 'opacity-85' : ''}`}
     >
-      <div className={`h-2 w-full ${isCleared ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+      <div className={`h-2 w-full ${isCleared ? 'bg-eco-link' : 'bg-eco-danger'}`} />
       
       <div className="p-10 space-y-8">
         {/* Header Section */}
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <Badge className={`uppercase text-[10px] font-black tracking-widest px-4 py-1.5 ${isCleared ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+              <Badge className={`uppercase text-[10px] font-black tracking-widest px-4 py-1.5 ${isCleared ? 'bg-eco-tint text-eco-link border border-eco-border' : 'bg-red-50 text-eco-danger-text border border-eco-danger/30'}`}>
                 {isCleared ? 'Completed' : 'Needs replanting'}
               </Badge>
-              <span className="text-xs font-mono font-bold text-slate-400">Original tree: {debt.original_tree_id}</span>
+              <span className="text-xs font-mono font-bold text-eco-muted">Original tree: {debt.original_tree_id}</span>
             </div>
-            <h3 className="text-3xl font-black text-slate-900 tracking-tight">Replant · {debt.original_tree_id}</h3>
+            <h3 className="text-3xl font-black text-eco-ink tracking-tight">Replant · {debt.original_tree_id}</h3>
             <div className="flex flex-wrap gap-4">
-               <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+               <div className="flex items-center gap-2 text-[10px] font-black text-eco-muted uppercase tracking-widest">
                  <Calendar className="w-3.5 h-3.5" />
                  Reported: {new Date(debt.created_at).toLocaleDateString()}
                </div>
                {isCleared && (
-                 <div className="flex items-center gap-2 text-[10px] font-black text-emerald-600 uppercase tracking-widest">
+                 <div className="flex items-center gap-2 text-[10px] font-black text-eco-link uppercase tracking-widest">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Resolved: {new Date(debt.cleared_at).toLocaleDateString()}
                  </div>
@@ -271,10 +269,10 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Resolution Progress</p>
+            <p className="text-[10px] font-black text-eco-muted uppercase tracking-widest">Resolution Progress</p>
             <div className="flex items-baseline gap-2">
-              <span className="text-5xl font-black text-slate-900 tracking-tighter">{debt.trees_verified}</span>
-              <span className="text-lg font-black text-slate-300">/ {debt.trees_needed}</span>
+              <span className="text-5xl font-black text-eco-ink tracking-tighter">{debt.trees_verified}</span>
+              <span className="text-lg font-black text-eco-muted">/ {debt.trees_needed}</span>
             </div>
           </div>
         </div>
@@ -284,30 +282,30 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
           <div className="flex justify-between items-end">
             <div className="flex gap-1.5">
               {[...Array(debt.trees_needed)].map((_, i) => (
-                <div key={i} className={`w-4 h-4 rounded-md ${i < debt.trees_verified ? 'bg-emerald-500' : i < debt.trees_planted ? 'bg-amber-400 animate-pulse' : 'bg-slate-100'}`} />
+                <div key={i} className={`w-4 h-4 rounded-md ${i < debt.trees_verified ? 'bg-eco-link' : i < debt.trees_planted ? 'bg-eco-warn animate-pulse' : 'bg-eco-border'}`} />
               ))}
             </div>
-            <span className="text-[10px] font-black text-slate-400 uppercase">Verification Progress ({Math.round(progress)}%)</span>
+            <span className="text-[10px] font-black text-eco-muted uppercase">Verification Progress ({Math.round(progress)}%)</span>
           </div>
-          <div className="h-4 bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 relative">
+          <div className="h-4 bg-eco-tint rounded-2xl overflow-hidden border border-eco-border relative">
             <motion.div 
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
-              className={`h-full ${isCleared ? 'bg-emerald-500' : 'bg-rose-500'} relative z-10`}
+              className={`h-full ${isCleared ? 'bg-eco-link' : 'bg-eco-danger'} relative z-10`}
             />
-            <div className="absolute inset-0 bg-slate-200/20" style={{ backgroundImage: 'linear-gradient(45deg, rgba(255,255,255,.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.15) 50%, rgba(255,255,255,.15) 75%, transparent 75%, transparent)', backgroundSize: '1rem 1rem' }} />
+            <div className="absolute inset-0 bg-eco-border/20" style={{ backgroundImage: 'linear-gradient(45deg, rgba(255,255,255,.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.15) 50%, rgba(255,255,255,.15) 75%, transparent 75%, transparent)', backgroundSize: '1rem 1rem' }} />
           </div>
         </div>
 
         {/* Replacement Trees List */}
         {debt.replacement_trees?.length > 0 && (
           <div className="space-y-4">
-             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Replacement Inventory</p>
+             <p className="text-[10px] font-black text-eco-muted uppercase tracking-widest">Replacement Inventory</p>
              <div className="flex flex-wrap gap-3">
                 {debt.replacement_trees.map((rt) => (
-                  <div key={rt.id} className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
-                    <Leaf className="w-3 h-3 text-emerald-500" />
-                    <span className="text-[10px] font-mono font-black text-slate-700">{rt.tree_id}</span>
+                  <div key={rt.id} className="flex items-center gap-2 bg-eco-tint px-4 py-2 rounded-xl border border-eco-border">
+                    <Leaf className="w-3 h-3 text-eco-link" />
+                    <span className="text-[10px] font-mono font-black text-eco-ink">{rt.tree_id}</span>
                   </div>
                 ))}
              </div>
@@ -315,10 +313,10 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
         )}
 
         {/* Action Bar */}
-        <div className="pt-8 border-t border-slate-50 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="pt-8 border-t border-eco-border flex flex-col sm:flex-row items-center justify-between gap-6">
            <div className="flex items-center gap-6">
               <ImpactStat icon={Wind} label="CO2 Restored" value={`${Math.round(debt.environmental_loss?.co2_lost_kg || 0)}kg`} color="sky" />
-              <div className="w-px h-8 bg-slate-100" />
+              <div className="w-px h-8 bg-eco-border" />
               <ImpactStat icon={Droplets} label="O2 Restored" value={`${Math.round(debt.environmental_loss?.oxygen_lost_kg || 0)}kg`} color="emerald" />
            </div>
 
@@ -326,7 +324,7 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
               {isCleared ? (
                 <Button 
                   onClick={onViewCert}
-                  className="w-full sm:w-auto h-14 px-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-emerald-900/10 flex items-center gap-2"
+                  className="w-full sm:w-auto h-14 px-10 bg-eco-lime hover:bg-eco-lime/90 text-eco-deep rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-sm flex items-center gap-2"
                 >
                   <FileCheck className="w-4 h-4" />
                   View Certificate
@@ -336,14 +334,14 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
                   <Button 
                     variant="outline"
                     onClick={onLink}
-                    className="flex-1 sm:flex-none h-14 px-8 border-slate-200 text-slate-600 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-slate-50 transition-all flex items-center gap-2"
+                    className="flex-1 sm:flex-none h-14 px-8 border-eco-border text-eco-ink rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-eco-tint transition-all flex items-center gap-2"
                   >
                     <LinkIcon className="w-4 h-4" />
                     Link Existing
                   </Button>
                   <Button 
                     onClick={onPlant}
-                    className="flex-1 sm:flex-none h-14 px-10 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-slate-900/20 flex items-center gap-2"
+                    className="flex-1 sm:flex-none h-14 px-10 bg-eco-lime hover:bg-eco-lime/90 text-eco-deep rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-sm flex items-center gap-2"
                   >
                     <Sprout className="w-4 h-4" />
                     Plant New
@@ -357,14 +355,19 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
   );
 };
 
+const IMPACT_TONES = {
+  sky: 'bg-eco-tint text-eco-deep border border-eco-border',
+  emerald: 'bg-eco-tint text-eco-link border border-eco-border',
+};
+
 const ImpactStat = ({ icon: Icon, label, value, color }) => (
   <div className="flex items-center gap-3">
-    <div className={`p-2 bg-${color}-50 rounded-lg text-${color}-600`}>
+    <div className={`p-2 rounded-lg ${IMPACT_TONES[color] || IMPACT_TONES.emerald}`}>
       <Icon className="w-4 h-4" />
     </div>
     <div>
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-      <p className="text-sm font-black text-slate-900 leading-none">{value}</p>
+      <p className="text-[10px] font-black text-eco-muted uppercase tracking-widest leading-none mb-1">{label}</p>
+      <p className="text-sm font-black text-eco-ink leading-none">{value}</p>
     </div>
   </div>
 );
