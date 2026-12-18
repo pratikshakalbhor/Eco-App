@@ -49,22 +49,74 @@ Boundaries that matter:
 
 ## 3. HTTP and authentication controls
 
-* Login is EIP-191 `personal_sign` over `EcoChain Auth Nonce: <nonce>`.
-  Nonces are single-use and expire; a successful login consumes the nonce, so a
-  captured signature cannot be replayed.
-* JWTs are signed with `JWT_SECRET`. When it is unset, authenticated middleware
-  refuses requests instead of falling back to a default secret, and the login
-  controller logs a warning. Use a long random value (`openssl rand -hex 64`).
+* Login is EIP-4361 (SIWE): the frontend signs a message containing
+  `domain`, `uri`, `chainId`, `nonce`, `issued-at` and `expiration-time`. The
+  backend verifies `domain` (`SIWE_DOMAIN`) and `chainId` (`CHAIN_ID`) against
+  config, rejects expired messages, and only accepts nonces it issued.
+* Nonces are single-use and expire after 5 minutes (`NonceExpiresAt`).
+  Consumption is atomic (`UPDATE ... WHERE nonce = ? AND nonce_expires_at >
+  now()` checking `RowsAffected`), so a captured signature cannot be replayed
+  and concurrent logins with the same nonce result in exactly one success.
+* JWTs are signed with `JWT_SECRET`. The server refuses to start unless
+  `JWT_SECRET` is at least 32 characters; login returns 500 and never signs with
+  an empty secret. JWT lifetime is 1 hour.
+* The session JWT is delivered in an `httpOnly` cookie (`eco_token`) configured
+  via `COOKIE_SECURE` (default `true`; set `false` only for local HTTP
+  development) and `COOKIE_SAMESITE` (`Strict`, `Lax`, or `None`; default
+  `Strict`). When `COOKIE_SAMESITE=None` is chosen, `Secure=true` is forced
+  automatically regardless of `COOKIE_SECURE`. JavaScript cannot read the cookie.
+  **Cross-site deployments:** when the frontend and backend are hosted on
+  different sites (different registrable domains, e.g., Vercel + Render),
+  `SameSite=Strict` will break login because the browser withholds the cookie on
+  cross-site API requests; set `COOKIE_SAMESITE=None` (requires HTTPS) or serve
+  the frontend and API on the same site.
+* **CSRF protection.** EcoChain does not use a synchronizer CSRF token; it
+  relies on defense in depth from three controls: (1) the `SameSite` cookie
+  attribute (`Strict` by default, blocking cross-site requests from sending
+  `eco_token`), (2) an explicit `CORS_ORIGINS` allowlist with
+  `AllowCredentials: true` (wildcards are rejected, so cross-origin XHR/fetch
+  with credentials is blocked for untrusted origins), and (3) **no
+  state-changing `GET` endpoints** for authenticated or resource-modifying
+  operations (`GET /api/auth/nonce` only issues a pre-login challenge nonce).
+  When `COOKIE_SAMESITE=None` is enabled for a cross-site deployment, CORS
+  preflight and `AllowOrigins` remain enforced, but browser-native simple form
+  POSTs are not blocked by `SameSite` unless the endpoint requires JSON
+  `Content-Type: application/json` (`ShouldBindJSON`).
+* The role is read from the database on every authenticated request (cached for
+  at most 60 seconds), never trusted from the JWT claim. `UpdateUserRole`
+  invalidates the local cache immediately so API role demotions take effect on
+  the next request in single-process deployments. **Limitation:** this role
+  cache is **per-process**, so in multi-instance deployments a demoted user may
+  retain their previous role on other replicas for up to 60 seconds unless
+  shared cache invalidation (e.g., Redis pub/sub) is used.
+* `gin.SetTrustedProxies` is always initialized (`nil` by default when
+  `TRUSTED_PROXIES` is unset), so a spoofed `X-Forwarded-For` from an untrusted
+  hop is never used as the client IP for rate limiting.
 * Roles are checked server-side (`user`, `verifier`, `admin`) and on-chain
   (`VERIFIER_ROLE`, `MINTER_ROLE`, `PAUSER_ROLE`, `FREEZER_ROLE`).
-* Auth endpoints are rate-limited (20/min per IP for nonce, 10/min for verify);
-  normal protected traffic is limited to 120/min, marketplace to 60/min, media
-  upload to 20/min. Limits are in-memory and per process, so they do not survive
-  a restart and are not shared across replicas.
-* CORS uses an explicit allowlist (`CORS_ORIGINS`); wildcard origins are not
-  accepted for authenticated requests.
+* Auth endpoints are rate-limited (20/min per IP for nonce/logout, 10/min per IP
+  for verify, plus 1/30s per wallet address and 20/min per IP inside `GetNonce`
+  so another IP cannot overwrite a pending nonce); normal protected traffic is
+  limited to 120/min, marketplace to 60/min, media upload to 20/min. Limits are
+  in-memory and per process, keyed on the real client IP, pruned on a schedule,
+  and capped in entry count so they cannot grow without bound. They do not
+  survive a restart and are not shared across replicas.
+* CORS uses an explicit allowlist (`CORS_ORIGINS`); wildcard origins (`*`) are
+  ignored/rejected for authenticated requests with `AllowCredentials: true`.
+* Public tree endpoints (`GET /api/trees`, `/api/trees/all`, `/api/trees/:id`)
+  return a redacted `PublicTree` projection (omitting the planter's full user
+  record and `owner_wallet`) and round coordinates to 3 decimals (~100 m)
+  unless the caller is authenticated as the owner, a verifier, or an admin.
+  `species` filtering escapes SQL `LIKE` wildcards (`\`, `%`, `_`).
+* Debt and restoration certificate detail endpoints (`GET /api/debt/:id`,
+  `GET /api/debt/:id/certificate`) authorize access for the owner
+  (case-insensitive wallet match), verifier, or admin only, returning `403` for
+  strangers.
 * Pinata credentials are server-side only. The browser uploads through
   `POST /api/media/upload`; `VITE_*` variables never contain the JWT or API key.
+* Uploads are bounded: 5 MB max (`http.MaxBytesReader`), explicit MIME
+  allowlist + magic-byte sniffing (`image/jpeg`, `image/png`, `image/webp`),
+  30 s provider timeout, and a per-user hourly quota (`IPFS_QUOTA_PER_HOUR`).
 
 ## 4. Abuse cases and controls
 
@@ -268,6 +320,22 @@ the marketplace must not be advertised as trustless or fully on-chain.
   emitter-address filter for tree events. Without `RPC_URL`, burn hashes are
   recorded unverified.
 * Set `CORS_ORIGINS` to the real frontend origins; never use `*`.
+* Configure `SIWE_DOMAIN` and `CHAIN_ID` (required for login; `SIWE_URI` is
+  recommended to pin the exact URI) to match the deployment; the login message
+  is rejected if it does not match what the frontend signs.
+* Configure `COOKIE_SECURE` (`true` in production; `false` only for local HTTP)
+  and `COOKIE_SAMESITE` (`Strict` for same-site deployments; `None` when
+  frontend and backend are on different sites, which forces `Secure=true`).
+* Set `TRUSTED_PROXIES` to the CIDRs of your reverse proxy/load balancer (or
+  leave unset to trust no proxies). Do not add public IPs here.
+* Set `ALLOW_SQLITE_FALLBACK=true` only for local development. **PostgreSQL is
+  the supported production database**; SQLite is dev-only and does not provide
+  row-level `SELECT ... FOR UPDATE` locking or Postgres concurrency/integrity
+  guarantees. Without `ALLOW_SQLITE_FALLBACK=true`, the server refuses to start
+  when Postgres is unreachable instead of silently falling back to SQLite.
+  For local Postgres 16 via Docker:
+  `docker run --name ecochain-pg -e POSTGRES_USER=ecochain -e POSTGRES_PASSWORD=ecochain -e POSTGRES_DB=ecochain -p 5432:5432 -d postgres:16`.
+* Set `IPFS_QUOTA_PER_HOUR` to bound per-user media uploads (default 100/hour).
 * Back up the database, but remember it is not the source of truth for credits.
 * Run `scripts/reconcile` after marketplace activity and investigate every
   `MISMATCH`.
@@ -302,6 +370,19 @@ the marketplace must not be advertised as trustless or fully on-chain.
 9. **Testnet only.** Nothing here establishes a legal claim to a real carbon
    offset; retiring an `EcoToken` does not retire a credit in any external
    registry.
+10. **Cross-site cookie & `SameSite` trade-off.** `SameSite=Strict` blocks
+    cross-site navigations and breaks login when frontend and backend are on
+    different sites. Cross-site deployments must use `COOKIE_SAMESITE=None`
+    (which forces `Secure=true` over HTTPS), relying on CORS allowlisting and
+    JSON body parsing rather than `SameSite` for CSRF protection.
+11. **Per-process role cache (max 60s).** Multi-instance deployments do not share
+    `InvalidateRoleCache` across replicas; a role demotion can take up to 60s
+    to propagate across other instances.
+12. **SQLite fallback is opt-in but weaker.** Without
+    `ALLOW_SQLITE_FALLBACK=true` the server refuses to start when Postgres is
+    unreachable. With the flag enabled, the server runs on SQLite with weaker
+    concurrency (`SELECT ... FOR UPDATE` is ignored) and no network encryption;
+    the fallback file must be protected like the database it replaces.
 
 ## 7. Reporting a vulnerability
 

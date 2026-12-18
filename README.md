@@ -122,12 +122,35 @@ the prefix.
 
 ### 1. Backend (2 min)
 
+**PostgreSQL is the supported production database.** SQLite is for local development only (enabled exclusively via `ALLOW_SQLITE_FALLBACK=true`; row-level `SELECT ... FOR UPDATE` locks and Postgres concurrency guarantees do not apply on SQLite).
+
+Start a local PostgreSQL 16 instance with Docker:
+
+```bash
+docker run --name ecochain-pg \
+  -e POSTGRES_USER=ecochain \
+  -e POSTGRES_PASSWORD=ecochain \
+  -e POSTGRES_DB=ecochain \
+  -p 5432:5432 -d postgres:16
+```
+
 Create `Backend/api-server/.env` containing:
 
 ```dotenv
-JWT_SECRET=replace-with-a-long-random-secret
+JWT_SECRET=replace-with-a-long-random-32-plus-char-secret
+SIWE_DOMAIN=localhost
+CHAIN_ID=31337
+COOKIE_SECURE=false
 CORS_ORIGINS=http://localhost:5173
 PORT=8080
+DB_HOST=localhost
+DB_USER=ecochain
+DB_PASSWORD=ecochain
+DB_NAME=ecochain
+DB_PORT=5432
+DB_SSLMODE=disable
+# Dev-only fallback if you do not have Postgres running locally:
+# ALLOW_SQLITE_FALLBACK=true
 ```
 
 Then start it:
@@ -137,9 +160,7 @@ cd Backend/api-server
 go run main.go
 ```
 
-Leave `DB_*` unset: the server logs a Postgres warning and falls back to
-`ecochain.db` (SQLite) in that directory. Expected log:
-`EcoChain Backend running on http://0.0.0.0:8080`.
+Expected log with Postgres: `Connected to database successfully` followed by `EcoChain Backend running on http://0.0.0.0:8080`. With `ALLOW_SQLITE_FALLBACK=true` and no Postgres, the server logs a `WARNING` and falls back to `ecochain.db` (SQLite).
 
 ### 2. Frontend (2 min)
 
@@ -224,14 +245,22 @@ and the 3-tree debt are visible on the debt page.
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `JWT_SECRET` | Yes | — | Signs JWTs. Auth middleware refuses requests when unset |
+| `JWT_SECRET` | Yes | — | Signs JWTs. Must be ≥32 characters; the server refuses to start otherwise |
 | `PORT` | No | `8080` | HTTP port |
 | `CORS_ORIGINS` | No | localhost:5173, localhost:3000 | Comma-separated allowed browser origins |
-| `DB_HOST` | No | — | Postgres host. Leave all `DB_*` empty for SQLite fallback |
-| `DB_USER` | No | — | Postgres user |
-| `DB_PASSWORD` | No | — | Postgres password |
-| `DB_NAME` | No | — | Postgres database |
-| `DB_PORT` | No | — | Postgres port (6543 for Supabase transaction pooler) |
+| `SIWE_DOMAIN` | Yes | — | Expected `domain` in the SIWE login message (login returns 500 when unset) |
+| `SIWE_URI` | No | — | Optional exact `URI` pinned in the SIWE login message; when unset, any valid `http`/`https` URI is accepted |
+| `CHAIN_ID` | Yes | — | Expected `Chain ID` in the SIWE login message (login returns 500 when unset) |
+| `COOKIE_SECURE` | No | `true` | Sets `Secure` attribute on `eco_token`; set `false` only for local HTTP dev (forced `true` if `COOKIE_SAMESITE=None`) |
+| `COOKIE_SAMESITE` | No | `Strict` | Cookie `SameSite` policy (`Strict`, `Lax`, or `None`); use `None` when frontend and backend are on different sites |
+| `TRUSTED_PROXIES` | No | — | Comma-separated trusted proxy CIDRs/IPs; defaults to `nil` so `X-Forwarded-For` is ignored unless listed |
+| `ALLOW_SQLITE_FALLBACK` | No | `false` | Set `true` for dev-only SQLite (`ecochain.db`) fallback when Postgres is unreachable; otherwise the server exits |
+| `TEST_DB_DSN` | CI / PG tests | — | Postgres DSN used by `go test ./...` (`postgres://...`); uses isolated SQLite when unset |
+| `DB_HOST` | Production | — | Postgres host (PostgreSQL 16 is the supported production database) |
+| `DB_USER` | Production | — | Postgres user |
+| `DB_PASSWORD` | Production | — | Postgres password |
+| `DB_NAME` | Production | — | Postgres database |
+| `DB_PORT` | Production | — | Postgres port (5432 standard, 6543 for Supabase transaction pooler) |
 | `DB_SSLMODE` | No | `require` | Postgres SSL mode |
 | `PINATA_JWT` | No | — | Server-side Pinata JWT; uploads fail without credentials |
 | `PINATA_API_KEY` | No | — | Alternative Pinata auth |
@@ -242,6 +271,7 @@ and the 3-tree debt are visible on the debt page.
 | `PLATFORM_WALLET` | For marketplace | — | Receives buyer payments; server refuses to settle when empty |
 | `ETH_INR_RATE` | For marketplace | — | Static INR price of 1 ETH, accepted in `[1000, 100000000]` |
 | `CARBON_KG_PER_CREDIT` | No | `1000` | kg CO2e per credit used by the backend formula |
+| `IPFS_QUOTA_PER_HOUR` | No | `100` | Per-user media upload quota per rolling hour |
 
 ### Frontend (`TreeClient/.env`)
 
@@ -254,8 +284,11 @@ and the 3-tree debt are visible on the debt page.
 | `VITE_CHAIN_ID` | No | `11155111` | Chain to switch to / assert (use `31337` locally) |
 | `VITE_RPC_URL` | No | `https://rpc.sepolia.org` | RPC used when adding the network to MetaMask |
 | `VITE_EXPLORER_URL` | No | `https://sepolia.etherscan.io` | Explorer links |
+| `VITE_SIWE_DOMAIN` | No | `window.location.hostname` | Domain asserted in the SIWE login message |
 
 `VITE_*` values are public. Never put `PINATA_*` or `JWT_SECRET` in the frontend.
+The session token lives in an `httpOnly` cookie set by the backend; the
+frontend does not read or store it.
 
 ### Blockchain (`blockchain/.env`)
 
@@ -349,8 +382,11 @@ Run locally:
 # Contracts (85 tests, includes 3 seeded invariant tests)
 cd blockchain && npx hardhat test
 
-# Backend (coverage gate is 65% total)
+# Backend (coverage gate is 65% total; uses file-backed SQLite when TEST_DB_DSN is unset)
 cd Backend/api-server && go vet ./... && go test ./... -cover
+
+# Backend against local PostgreSQL 16 (as run in CI)
+TEST_DB_DSN="postgres://ecochain:ecochain@localhost:5432/ecochain?sslmode=disable" go test ./... -cover
 
 # Frontend
 cd TreeClient && npm run lint && npm test && npm run build
@@ -361,8 +397,9 @@ CI (`.github/workflows/ci.yml`) runs four jobs on pushes and PRs:
 1. **Contracts** — compile, `npx hardhat test` with `REPORT_GAS=true` (gas table
    in the log and `gas-report.txt` artifact), `npx hardhat coverage`.
 2. **Backend** — `go vet`, tests with a 65% total coverage gate, per-package
-   coverage summary, and `go test -race` (race runs in CI only because it needs
-   a C toolchain).
+   coverage summary, and `go test -race` (all run against a PostgreSQL 16
+   service container via `TEST_DB_DSN`; `-race` runs in CI only because it
+   needs a C toolchain).
 3. **Frontend** — ESLint, Vitest, production build.
 4. **Slither** — non-blocking report, uploaded as an artifact.
 
@@ -412,3 +449,4 @@ controllers refuse off-chain state changes that the chain does not back.
 * Testnet only; no audit; not a legal carbon offset instrument.
 
 These are described in full, with residual risk, in [`SECURITY.md`](SECURITY.md).
+ 
