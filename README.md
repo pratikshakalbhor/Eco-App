@@ -260,8 +260,9 @@ and the 3-tree debt are visible on the debt page.
 | `DB_USER` | Production | — | Postgres user |
 | `DB_PASSWORD` | Production | — | Postgres password |
 | `DB_NAME` | Production | — | Postgres database |
-| `DB_PORT` | Production | — | Postgres port (5432 standard, 6543 for Supabase transaction pooler) |
+| `DB_PORT` | Production | — | Postgres port (`5432` standard / Supabase session pooler) |
 | `DB_SSLMODE` | No | `require` | Postgres SSL mode |
+| `GIN_MODE` | Production | `debug` | Set `release` in production to disable debug mode and route-listing logs |
 | `PINATA_JWT` | No | — | Server-side Pinata JWT; uploads fail without credentials |
 | `PINATA_API_KEY` | No | — | Alternative Pinata auth |
 | `PINATA_SECRET_KEY` | No | — | Alternative Pinata auth |
@@ -433,6 +434,7 @@ controllers refuse off-chain state changes that the chain does not back.
 
 ## Documentation
 
+* [`docs/DEPLOY.md`](docs/DEPLOY.md) — production deployment guide (Render, Vercel, Supabase), env var table, secret rotation
 * [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — components, authority, data flow, invariants
 * [`SECURITY.md`](SECURITY.md) — threat model, abuse cases, residual risk, limitations
 * [`docs/DEMO.md`](docs/DEMO.md) — exact demo steps and screenshots
