@@ -138,4 +138,68 @@ describe('useAuth Hook', () => {
       expect(screen.getByTestId('user')).toHaveTextContent('user');
     });
   });
+
+  it('sends only one nonce request on click under StrictMode and when login is triggered concurrently', async () => {
+    const axios = (await import('axios')).default;
+    const { connectWallet } = await import('@/utils/web3Service');
+
+    let resolveWallet;
+    connectWallet.mockImplementation(
+      () => new Promise((resolve) => {
+        resolveWallet = () => resolve({ address: '0xAbCd123456789012345678901234567890123456' });
+      })
+    );
+
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/api/auth/me')) {
+        return Promise.reject(new Error('not signed in'));
+      }
+      if (url.includes('/api/auth/nonce')) {
+        return Promise.resolve({ data: { nonce: 'nonce-once' } });
+      }
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+    axios.post.mockResolvedValue({
+      data: { user: { id: '1', role: 'user', wallet_address: '0xabcd123456789012345678901234567890123456' } },
+    });
+
+    render(
+      <React.StrictMode>
+        <AuthProvider>
+          <TestComponent />
+        </AuthProvider>
+      </React.StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+    });
+
+    const nonceCallsBeforeClick = axios.get.mock.calls.filter(([url]) =>
+      url.includes('/api/auth/nonce')
+    );
+    expect(nonceCallsBeforeClick).toHaveLength(0);
+
+    // Two concurrent clicks before connectWallet resolves must coalesce into one nonce request.
+    screen.getByTestId('login').click();
+    screen.getByTestId('login').click();
+
+    await waitFor(() => {
+      expect(connectWallet).toHaveBeenCalledTimes(1);
+    });
+    resolveWallet();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('user');
+    });
+
+    const nonceCalls = axios.get.mock.calls.filter(([url]) =>
+      url.includes('/api/auth/nonce')
+    );
+    const verifyCalls = axios.post.mock.calls.filter(([url]) =>
+      url.includes('/api/auth/verify')
+    );
+    expect(nonceCalls).toHaveLength(1);
+    expect(verifyCalls).toHaveLength(1);
+  });
 });

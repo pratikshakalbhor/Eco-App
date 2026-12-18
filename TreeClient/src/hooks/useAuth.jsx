@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import API_URL from "../utils/config.js";
 import axios from 'axios';
 import { connectWallet, signMessage } from '../utils/web3Service';
@@ -12,6 +12,7 @@ axios.defaults.withCredentials = true;
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const loginInFlightRef = useRef(null);
 
   useEffect(() => {
     axios.defaults.withCredentials = true;
@@ -39,40 +40,51 @@ export const AuthProvider = ({ children }) => {
     ].join("\n");
   };
 
-  const login = async () => {
-    try {
-      // 1. Connect Wallet
-      const wallet = await connectWallet();
-      if (!wallet) {
-        throw new Error("No wallet connected. Please ensure MetaMask is installed and unlocked.");
-      }
-
-      // Normalise address to lowercase — must match backend storage
-      const address = wallet.address.toLowerCase();
-
-      // 2. Get Nonce from Backend
-      const { data: { nonce } } = await axios.get(
-        `${API_URL}/api/auth/nonce?address=${address}`
-      );
-
-      // 3. Sign the SIWE message — ethers.js signMessage() applies the EIP-191 prefix
-      const message = buildSiweMessage(address, nonce);
-      const signature = await signMessage(message);
-
-      // 4. Verify on Backend — the session JWT comes back as an httpOnly cookie,
-      // never in the response body and never in localStorage.
-      const { data } = await axios.post(`${API_URL}/api/auth/verify`, {
-        address,
-        signature,
-        message,
-      });
-      setUser(data.user || null);
-      return data.user;
-    } catch (error) {
-      console.error("Login failed", error.message);
-      throw error;
+  const login = useCallback(async () => {
+    if (loginInFlightRef.current) {
+      return loginInFlightRef.current;
     }
-  };
+
+    const pendingLogin = (async () => {
+      try {
+        // 1. Connect Wallet
+        const wallet = await connectWallet();
+        if (!wallet) {
+          throw new Error("No wallet connected. Please ensure MetaMask is installed and unlocked.");
+        }
+
+        // Normalise address to lowercase — must match backend storage
+        const address = wallet.address.toLowerCase();
+
+        // 2. Get Nonce from Backend
+        const { data: { nonce } } = await axios.get(
+          `${API_URL}/api/auth/nonce?address=${address}`
+        );
+
+        // 3. Sign the SIWE message — ethers.js signMessage() applies the EIP-191 prefix
+        const message = buildSiweMessage(address, nonce);
+        const signature = await signMessage(message);
+
+        // 4. Verify on Backend — the session JWT comes back as an httpOnly cookie,
+        // never in the response body and never in localStorage.
+        const { data } = await axios.post(`${API_URL}/api/auth/verify`, {
+          address,
+          signature,
+          message,
+        });
+        setUser(data.user || null);
+        return data.user;
+      } catch (error) {
+        console.error("Login failed", error.message);
+        throw error;
+      } finally {
+        loginInFlightRef.current = null;
+      }
+    })();
+
+    loginInFlightRef.current = pendingLogin;
+    return pendingLogin;
+  }, []);
 
   const logout = useCallback(async () => {
     try {

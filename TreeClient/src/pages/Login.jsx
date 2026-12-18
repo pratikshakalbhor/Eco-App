@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ShieldCheck, Wallet, Loader2, ArrowRight, TreePine } from "lucide-react";
 import { useAuth } from "../hooks/authContext";
@@ -10,8 +10,11 @@ export default function Login() {
   const navigate = useNavigate();
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState("");
+  const connectingRef = useRef(false);
 
   const handleConnect = async () => {
+    if (connectingRef.current) return;
+    connectingRef.current = true;
     setIsConnecting(true);
     setError("");
     try {
@@ -27,6 +30,7 @@ export default function Login() {
         setError(err.response?.data?.error || err.message || "Failed to connect wallet. Ensure MetaMask is installed and unlocked.");
       }
     } finally {
+      connectingRef.current = false;
       setIsConnecting(false);
     }
   };
