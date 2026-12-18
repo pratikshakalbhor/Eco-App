@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"ecochain-backend/config"
 	"ecochain-backend/internal/testdb"
 	"ecochain-backend/middleware"
 	"ecochain-backend/models"
@@ -161,5 +162,40 @@ func TestGetRoutes_DoNotMutateState(t *testing.T) {
 	db.First(&reloaded, "id = ?", admin.ID)
 	if reloaded.Nonce != "fixed-nonce" || reloaded.Role != "admin" {
 		t.Fatalf("GET routes mutated user state: %+v", reloaded)
+	}
+}
+
+func TestHealthz_NoDBNoAuthNoRateLimit(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	prevDB := config.DB
+	config.DB = nil
+	t.Cleanup(func() { config.DB = prevDB })
+
+	r := gin.New()
+	SetupRoutes(r)
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		req := httptest.NewRequest(method, "/healthz", nil)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s /healthz returned %d, want 200: %s", method, w.Code, w.Body.String())
+		}
+		if method == http.MethodGet && strings.TrimSpace(w.Body.String()) != `{"status":"ok"}` {
+			t.Fatalf("GET /healthz body = %q, want %q", w.Body.String(), `{"status":"ok"}`)
+		}
+	}
+
+	// Verify /healthz is excluded from all route rate limiters by exceeding the
+	// tightest limiter threshold (verifyLimiter = 10/min, protectedLimiter = 120/min).
+	for i := 0; i < 150; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+		req.RemoteAddr = "203.0.113.9:43210"
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("GET /healthz call %d was blocked with %d (should bypass rate limiters)", i+1, w.Code)
+		}
 	}
 }

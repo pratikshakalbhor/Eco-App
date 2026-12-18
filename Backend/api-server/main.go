@@ -22,6 +22,42 @@ func validateJWTConfig() error {
 	return nil
 }
 
+// configureGinMode sets Gin's runtime mode from GIN_MODE (without hardcoding
+// release or debug) so release deployments omit debug route listings.
+func configureGinMode() string {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("GIN_MODE"))) {
+	case gin.ReleaseMode:
+		gin.SetMode(gin.ReleaseMode)
+	case gin.TestMode:
+		gin.SetMode(gin.TestMode)
+	default:
+		gin.SetMode(gin.DebugMode)
+	}
+	return gin.Mode()
+}
+
+// validateCookieConfig refuses to start when cross-site cookies (SameSite=None)
+// are configured without COOKIE_SECURE=true, because browsers reject non-Secure
+// SameSite=None cookies.
+func validateCookieConfig() error {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SAMESITE")), "none") {
+		if !strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SECURE")), "true") {
+			return fmt.Errorf("COOKIE_SAMESITE=None requires COOKIE_SECURE=true (browsers reject cross-site cookies without Secure)")
+		}
+	}
+	return nil
+}
+
+// checkLocalhostCORSWarning returns a startup warning when CORS_ORIGINS includes
+// localhost while COOKIE_SECURE=true, because http://localhost drops Secure cookies.
+func checkLocalhostCORSWarning() string {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SECURE")), "true") &&
+		strings.Contains(strings.ToLower(os.Getenv("CORS_ORIGINS")), "localhost") {
+		return "WARNING: CORS_ORIGINS contains localhost while COOKIE_SECURE=true; browsers on http://localhost will reject Secure session cookies"
+	}
+	return ""
+}
+
 func formatSIWEConfigLog() string {
 	domain := strings.TrimSpace(os.Getenv("SIWE_DOMAIN"))
 	uri := strings.TrimSpace(os.Getenv("SIWE_URI"))
@@ -59,12 +95,25 @@ func main() {
 		log.Println("Error loading .env file, using system env")
 	}
 
+	// Set Gin mode before creating the router so release builds suppress
+	// [GIN-debug] route-listing logs.
+	configureGinMode()
+
 	log.Println(formatSIWEConfigLog())
 
 	// Refuse to start with a weak signing secret. JWT_SECRET protects every
 	// session cookie; a short secret is trivially brute-forced.
 	if err := validateJWTConfig(); err != nil {
 		log.Fatal(err)
+	}
+
+	// Cross-site cookies (SameSite=None) require Secure=true; catch invalid
+	// configurations at startup instead of failing silently in browsers.
+	if err := validateCookieConfig(); err != nil {
+		log.Fatal(err)
+	}
+	if warn := checkLocalhostCORSWarning(); warn != "" {
+		log.Println(warn)
 	}
 
 	// Initialize Database

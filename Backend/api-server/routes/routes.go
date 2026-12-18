@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"net/http"
 	"time"
 
 	"ecochain-backend/controllers"
@@ -10,6 +11,13 @@ import (
 )
 
 func SetupRoutes(r *gin.Engine) {
+	// Liveness probe for Render / load balancers: no auth, no DB query, no rate limit.
+	healthz := func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	}
+	r.GET("/healthz", healthz)
+	r.HEAD("/healthz", healthz)
+
 	api := r.Group("/api")
 	{
 		// ── Rate Limiting ───────────────────────────────────────────
