@@ -221,7 +221,7 @@ type MarketplaceListing struct {
 	ID             uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
 	SellerWallet   string    `gorm:"not null" json:"seller_wallet"`
 	TreeID         string    `gorm:"not null" json:"tree_id"`
-	Tree           Tree      `gorm:"foreignKey:TreeID;references:TreeID" json:"tree"`
+	Tree           Tree      `gorm:"belongsTo:true;foreignKey:TreeID;references:TreeID" json:"tree"`
 	Species        string    `json:"species"`
 	CreditsTotal   float64   `gorm:"type:decimal(10,6);not null" json:"credits_total"`
 	CreditsSold    float64   `gorm:"type:decimal(10,6);default:0" json:"credits_sold"`
