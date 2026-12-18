@@ -188,11 +188,33 @@ func parseSiweMessage(msg string) (siweMessage, bool) {
 	return s, true
 }
 
-// rejectVerify logs only the machine-readable failure code (never signatures,
-// nonces, messages, or addresses) and writes a 401 JSON response containing code
-// and error.
-func rejectVerify(c *gin.Context, code, message string) {
-	log.Printf("[VerifySignature] rejected: code=%s", code)
+// extractOrigin parses rawURI and returns its canonical "scheme://host[:port]"
+// origin (lowercased, no userinfo, no path, no trailing slash). Only http and
+// https URLs with a non-empty hostname are accepted.
+func extractOrigin(rawURI string) (string, bool) {
+	parsed, err := url.Parse(strings.TrimSpace(rawURI))
+	if err != nil || parsed.User != nil {
+		return "", false
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", false
+	}
+	if parsed.Hostname() == "" || parsed.Host == "" {
+		return "", false
+	}
+	return scheme + "://" + strings.ToLower(parsed.Host), true
+}
+
+// rejectVerify logs only the machine-readable failure code and any safe
+// caller-provided diagnostic detail (never signatures, nonces, messages, or
+// addresses) and writes a 401 JSON response containing code and error.
+func rejectVerify(c *gin.Context, code, message string, detail ...string) {
+	if len(detail) > 0 && detail[0] != "" {
+		log.Printf("[VerifySignature] rejected: code=%s %s", code, detail[0])
+	} else {
+		log.Printf("[VerifySignature] rejected: code=%s", code)
+	}
 	c.JSON(http.StatusUnauthorized, gin.H{
 		"code":  code,
 		"error": message,
@@ -277,16 +299,32 @@ func VerifySignature(c *gin.Context) {
 	}
 
 	if siweURI != "" {
-		if msg.URI != siweURI {
-			rejectVerify(c, "uri_mismatch", "Sign-in URI does not match server configuration.")
+		expectedOrigin, ok := extractOrigin(siweURI)
+		if !ok {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Server misconfigured"})
 			return
 		}
-	} else {
-		parsedURI, err := url.ParseRequestURI(msg.URI)
-		if err != nil || (parsedURI.Scheme != "http" && parsedURI.Scheme != "https") || parsedURI.Host == "" {
-			rejectVerify(c, "uri_mismatch", "Sign-in URI is invalid.")
+		receivedOrigin, ok := extractOrigin(msg.URI)
+		if !ok || receivedOrigin != expectedOrigin {
+			if !ok {
+				receivedOrigin = "(invalid)"
+			}
+			rejectVerify(
+				c,
+				"uri_mismatch",
+				"Sign-in URI does not match server configuration.",
+				fmt.Sprintf("expected_origin=%q received_origin=%q", expectedOrigin, receivedOrigin),
+			)
 			return
 		}
+	} else if _, ok := extractOrigin(msg.URI); !ok {
+		rejectVerify(
+			c,
+			"uri_mismatch",
+			"Sign-in URI is invalid.",
+			`expected_origin="(any http/https origin)" received_origin="(invalid)"`,
+		)
+		return
 	}
 
 	issuedAt, err := time.Parse(time.RFC3339, msg.IssuedAt)

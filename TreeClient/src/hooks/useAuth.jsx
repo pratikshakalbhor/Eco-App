@@ -22,7 +22,7 @@ export const AuthProvider = ({ children }) => {
   // domain, URI, chain ID, nonce, issued-at and expiration-time.
   const buildSiweMessage = (address, nonce) => {
     const domain = import.meta.env.VITE_SIWE_DOMAIN || window.location.hostname;
-    const uri = API_URL;
+    const uri = window.location.origin.replace(/\/+$/, "");
     const chainId = import.meta.env.VITE_CHAIN_ID || '11155111';
     // Allow a small amount of client/server clock skew at issuance.
     const issuedAt = new Date(Date.now() - 30_000);

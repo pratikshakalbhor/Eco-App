@@ -127,8 +127,10 @@ describe('useAuth Hook', () => {
     });
 
     const signedMsg = signMessage.mock.calls[0][0];
+    const expectedOrigin = window.location.origin.replace(/\/+$/, '');
     expect(signedMsg).toContain('wants you to sign in with your Ethereum account:');
-    expect(signedMsg).toContain('URI:');
+    expect(signedMsg).toContain(`URI: ${expectedOrigin}\n`);
+    expect(signedMsg).not.toContain(`URI: ${expectedOrigin}/`);
     expect(signedMsg).toContain('Chain ID:');
     expect(signedMsg).toContain('Nonce: abc123');
     expect(signedMsg).toContain('Issued At:');

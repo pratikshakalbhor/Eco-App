@@ -773,3 +773,103 @@ func TestVerifySignature_ErrorCodesAndSafeLogging(t *testing.T) {
 	}
 }
 
+func TestVerifySignature_SIWEURIComparesByOrigin(t *testing.T) {
+	setupTestEnv(t)
+	db := setupTestDB(t)
+	key, addr := newSigner(t)
+
+	var logBuf bytes.Buffer
+	prevOut := log.Writer()
+	log.SetOutput(&logBuf)
+	t.Cleanup(func() { log.SetOutput(prevOut) })
+
+	buildWithURI := func(uri, nonce string) string {
+		issuedAt := time.Now().Add(-time.Minute)
+		expiration := issuedAt.Add(10 * time.Minute)
+		return strings.Join([]string{
+			siweDomain + " wants you to sign in with your Ethereum account:",
+			addr,
+			"",
+			"URI: " + uri,
+			"Version: 1",
+			"Chain ID: " + siweChain,
+			"Nonce: " + nonce,
+			"Issued At: " + issuedAt.UTC().Format(time.RFC3339),
+			"Expiration Time: " + expiration.UTC().Format(time.RFC3339),
+		}, "\n")
+	}
+
+	r := authRouter()
+
+	accepted := []struct {
+		name    string
+		envURI  string
+		msgURI  string
+		nonceID string
+	}{
+		{"exact_origin", "http://localhost:5173", "http://localhost:5173", "nonce-ori-1"},
+		{"trailing_slash_on_msg", "http://localhost:5173", "http://localhost:5173/", "nonce-ori-2"},
+		{"trailing_slash_on_env", "http://localhost:5173/", "http://localhost:5173", "nonce-ori-3"},
+		{"path_on_same_origin", "http://localhost:5173", "http://localhost:5173/login?next=/dashboard", "nonce-ori-4"},
+	}
+
+	for _, tc := range accepted {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("SIWE_URI", tc.envURI)
+			db.Where("wallet_address = ?", addr).Delete(&models.User{})
+			user := createUserWithNonce(t, db, addr, tc.nonceID)
+			msg := buildWithURI(tc.msgURI, user.Nonce)
+			w := postVerify(t, r, addr, signSiwe(t, key, msg), msg)
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200 for env=%q msg=%q, got %d: %s", tc.envURI, tc.msgURI, w.Code, w.Body.String())
+			}
+		})
+	}
+
+	rejected := []struct {
+		name           string
+		msgURI         string
+		expectedLogged string
+	}{
+		{"different_host", "http://127.0.0.1:5173", `received_origin="http://127.0.0.1:5173"`},
+		{"different_port", "http://localhost:3000", `received_origin="http://localhost:3000"`},
+		{"different_scheme", "https://localhost:5173", `received_origin="https://localhost:5173"`},
+	}
+
+	t.Setenv("SIWE_URI", "http://localhost:5173")
+	for i, tc := range rejected {
+		t.Run(tc.name, func(t *testing.T) {
+			logBuf.Reset()
+			db.Where("wallet_address = ?", addr).Delete(&models.User{})
+			nonce := fmt.Sprintf("nonce-ori-rej-%d", i)
+			user := createUserWithNonce(t, db, addr, nonce)
+			msg := buildWithURI(tc.msgURI, user.Nonce)
+			sig := signSiwe(t, key, msg)
+			w := postVerify(t, r, addr, sig, msg)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("expected 401 for %s (%q), got %d: %s", tc.name, tc.msgURI, w.Code, w.Body.String())
+			}
+			var resp struct {
+				Code string `json:"code"`
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("decode response: %v", err)
+			}
+			if resp.Code != "uri_mismatch" {
+				t.Fatalf("expected code=uri_mismatch, got %q", resp.Code)
+			}
+			logged := logBuf.String()
+			for _, want := range []string{`code=uri_mismatch`, `expected_origin="http://localhost:5173"`, tc.expectedLogged} {
+				if !strings.Contains(logged, want) {
+					t.Errorf("expected log to contain %s, got %q", want, logged)
+				}
+			}
+			for _, secret := range []string{nonce, sig} {
+				if strings.Contains(logged, secret) {
+					t.Errorf("log leaked %q: %q", secret, logged)
+				}
+			}
+		})
+	}
+}
+
