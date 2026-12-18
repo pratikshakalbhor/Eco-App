@@ -41,9 +41,11 @@ function TestComponent() {
 }
 
 describe('useAuth Hook', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    const { connectWallet, signMessage } = await import('@/utils/web3Service');
+    connectWallet.mockResolvedValue({ address: '0xtest123' });
+    signMessage.mockResolvedValue('0xsignature123');
   });
 
   it('provides auth context', async () => {
@@ -91,19 +93,20 @@ describe('useAuth Hook', () => {
     });
 
     screen.getByTestId('logout').click();
-    expect(screen.getByTestId('user')).toHaveTextContent('null');
+    await waitFor(() => {
+      expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/api\/auth\/logout$/));
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+    });
   });
 
-  it('sets token in localStorage on successful login', async () => {
+  it('logs in via SIWE and sets the user from the verify response', async () => {
     const axios = (await import('axios')).default;
-    const { connectWallet } = await import('@/utils/web3Service');
+    const { connectWallet, signMessage } = await import('@/utils/web3Service');
 
-    axios.get
-      .mockResolvedValueOnce({ data: { nonce: 'abc123' } })  // GetNonce
-      .mockResolvedValueOnce({ data: { id: '1', role: 'user', wallet_address: '0xtest' } }); // GetMe
+    axios.get.mockResolvedValue({ data: { nonce: 'abc123' } }); // GetNonce (also answers the mount-time /api/auth/me check)
 
     axios.post
-      .mockResolvedValueOnce({ data: { token: 'jwt-token', user: { role: 'user' } } }); // VerifySignature
+      .mockResolvedValueOnce({ data: { user: { id: '1', role: 'user', wallet_address: '0xtest' } } }); // VerifySignature
 
     render(
       <AuthProvider>
@@ -120,6 +123,19 @@ describe('useAuth Hook', () => {
 
     await waitFor(() => {
       expect(connectWallet).toHaveBeenCalled();
+      expect(signMessage).toHaveBeenCalled();
+    });
+
+    const signedMsg = signMessage.mock.calls[0][0];
+    expect(signedMsg).toContain('wants you to sign in with your Ethereum account:');
+    expect(signedMsg).toContain('URI:');
+    expect(signedMsg).toContain('Chain ID:');
+    expect(signedMsg).toContain('Nonce: abc123');
+    expect(signedMsg).toContain('Issued At:');
+    expect(signedMsg).toContain('Expiration Time:');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('user');
     });
   });
 });

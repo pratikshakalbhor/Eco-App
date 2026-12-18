@@ -4,9 +4,40 @@ import axios from 'axios';
 import { connectWallet, signMessage } from '../utils/web3Service';
 import { AuthContext } from './authContext';
 
+// The session lives in an httpOnly cookie set by the backend. JavaScript
+// never reads it; we only need withCredentials so the browser sends the
+// cookie on cross-origin requests to the API.
+axios.defaults.withCredentials = true;
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    axios.defaults.withCredentials = true;
+  }, []);
+
+  // Builds an EIP-4361 (SIWE) message matching the backend's expected shape:
+  // domain, URI, chain ID, nonce, issued-at and expiration-time.
+  const buildSiweMessage = (address, nonce) => {
+    const domain = import.meta.env.VITE_SIWE_DOMAIN || window.location.hostname;
+    const uri = API_URL;
+    const chainId = import.meta.env.VITE_CHAIN_ID || '11155111';
+    // Allow a small amount of client/server clock skew at issuance.
+    const issuedAt = new Date(Date.now() - 30_000);
+    const expiration = new Date(issuedAt.getTime() + 5 * 60 * 1000);
+    return [
+      `${domain} wants you to sign in with your Ethereum account:`,
+      address,
+      "",
+      `URI: ${uri}`,
+      "Version: 1",
+      `Chain ID: ${chainId}`,
+      `Nonce: ${nonce}`,
+      `Issued At: ${issuedAt.toISOString()}`,
+      `Expiration Time: ${expiration.toISOString()}`,
+    ].join("\n");
+  };
 
   const login = async () => {
     try {
@@ -18,58 +49,49 @@ export const AuthProvider = ({ children }) => {
 
       // Normalise address to lowercase — must match backend storage
       const address = wallet.address.toLowerCase();
-      console.log('[Auth] Step 1 - Wallet connected:', address);
 
       // 2. Get Nonce from Backend
       const { data: { nonce } } = await axios.get(
         `${API_URL}/api/auth/nonce?address=${address}`
       );
-      console.log('[Auth] Step 2 - Nonce received:', nonce);
 
-      // 3. Sign message — ethers.js signMessage() automatically applies EIP-191 prefix
-      const message = `EcoChain Auth Nonce: ${nonce}`;
-      console.log('[Auth] Step 3 - Signing message:', message);
+      // 3. Sign the SIWE message — ethers.js signMessage() applies the EIP-191 prefix
+      const message = buildSiweMessage(address, nonce);
       const signature = await signMessage(message);
-      console.log('[Auth] Step 4 - Signature:', signature);
 
-      // 4. Verify on Backend
-      console.log('[Auth] Step 5 - Sending verify request...');
+      // 4. Verify on Backend — the session JWT comes back as an httpOnly cookie,
+      // never in the response body and never in localStorage.
       const { data } = await axios.post(`${API_URL}/api/auth/verify`, {
         address,
-        signature
+        signature,
+        message,
       });
-      console.log('[Auth] Step 6 - Auth success, user:', data.user);
-
-      // 5. Store Token and User
-      localStorage.setItem('eco_token', data.token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-      setUser(data.user);
+      setUser(data.user || null);
       return data.user;
     } catch (error) {
-      console.error("Login failed", error);
+      console.error("Login failed", error.message);
       throw error;
     }
   };
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('eco_token');
-    delete axios.defaults.headers.common['Authorization'];
+  const logout = useCallback(async () => {
+    try {
+      await axios.post(`${API_URL}/api/auth/logout`);
+    } catch {
+      // Best effort: clear local state even if the backend is unreachable.
+    }
     setUser(null);
   }, []);
 
   const checkAuth = useCallback(async () => {
-    const token = localStorage.getItem('eco_token');
-    if (token) {
-      try {
-        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        const { data } = await axios.get(`${API_URL}/api/auth/me`);
-        setUser(data);
-      } catch {
-        logout();
-      }
+    try {
+      const { data } = await axios.get(`${API_URL}/api/auth/me`);
+      setUser(data || null);
+    } catch {
+      setUser(null);
     }
     setLoading(false);
-  }, [logout]);
+  }, []);
 
   useEffect(() => {
     checkAuth();

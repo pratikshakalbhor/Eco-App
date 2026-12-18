@@ -48,9 +48,7 @@ export default function Environment() {
   const { data: activeDebts } = useQuery({
     queryKey: ['all-active-debts'],
     queryFn: async () => {
-      const token = localStorage.getItem('eco_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const { data } = await axios.get(`${API_URL}/api/debt/all`, { headers });
+      const { data } = await axios.get(`${API_URL}/api/debt/all`);
       return data;
     }
   });

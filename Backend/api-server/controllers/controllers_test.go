@@ -25,28 +25,24 @@ import (
 	"gorm.io/gorm"
 )
 
-const testSecret = "test-controller-secret"
+// testSecret must be at least 32 characters, mirroring the startup
+// validation that refuses to start with a short JWT_SECRET.
+const testSecret = "test-controller-secret-0123456789abcdef"
+
+func setupTestEnv(t *testing.T) {
+	t.Helper()
+	os.Setenv("JWT_SECRET", testSecret)
+	os.Setenv("SIWE_DOMAIN", "localhost")
+	os.Setenv("SIWE_URI", "http://localhost:8080")
+	os.Setenv("CHAIN_ID", "11155111")
+	gin.SetMode(gin.TestMode)
+}
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	// A file-backed SQLite database is used (one per test, in a temp dir) so
-	// that every connection in the pool — including the one a transaction
-	// pins — sees the same schema.
-	//
-	// Two alternatives were tried and rejected:
-	//   - ":memory:" gives every connection its own empty database, so any
-	//     query issued inside a transaction failed with "no such table".
-	//   - "mode=memory&cache=shared" shares the schema but makes the SQLite
-	//     driver's unlock_notify retry deadlock when two connections write
-	//     concurrently (SQLITE_LOCKED_SHAREDCACHE).
-	//
-	// WAL keeps readers out of the writer's way and the short busy timeout
-	// turns a concurrent write into a fast error instead of a stall.
-	dsn := fmt.Sprintf("file:%s?journal_mode=WAL&busy_timeout=500",
+	dsn := fmt.Sprintf("file:%s?journal_mode=WAL&busy_timeout=5000",
 		filepath.ToSlash(filepath.Join(t.TempDir(), "ecochain-test.db")))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		// Translate native unique-constraint violations onto
-		// gorm.ErrDuplicatedKey, matching production configuration.
 		TranslateError: true,
 	})
 	if err != nil {
@@ -64,13 +60,8 @@ func setupTestDB(t *testing.T) *gorm.DB {
 		t.Cleanup(func() { sqlDB.Close() })
 	}
 	config.DB = db
+	ResetNonceLimitersForTest()
 	return db
-}
-
-func setupTestEnv(t *testing.T) {
-	t.Helper()
-	os.Setenv("JWT_SECRET", testSecret)
-	gin.SetMode(gin.TestMode)
 }
 
 func makeToken(userID, wallet, role string) string {
@@ -244,7 +235,7 @@ func TestGetNonce_NewUser(t *testing.T) {
 	r.GET("/api/auth/nonce", GetNonce)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest("GET", "/api/auth/nonce?address=0xnewaddress", nil)
+	req, _ := http.NewRequest("GET", "/api/auth/nonce?address=0x1234567890123456789012345678901234567890", nil)
 	r.ServeHTTP(w, req)
 
 	if w.Code != http.StatusOK {
@@ -259,7 +250,7 @@ func TestGetNonce_NewUser(t *testing.T) {
 
 	// Verify user was created
 	var user models.User
-	db.Where("wallet_address = ?", "0xnewaddress").First(&user)
+	db.Where("wallet_address = ?", "0x1234567890123456789012345678901234567890").First(&user)
 	if user.ID == uuid.Nil {
 		t.Error("expected user to be created")
 	}
@@ -268,14 +259,14 @@ func TestGetNonce_NewUser(t *testing.T) {
 func TestGetNonce_ExistingUser(t *testing.T) {
 	setupTestEnv(t)
 	db := setupTestDB(t)
-	user := createTestUser(t, db, "0xexisting", "user")
+	user := createTestUser(t, db, "0x2234567890123456789012345678901234567890", "user")
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.GET("/api/auth/nonce", GetNonce)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequest("GET", "/api/auth/nonce?address=0xexisting", nil)
+	req, _ := http.NewRequest("GET", "/api/auth/nonce?address=0x2234567890123456789012345678901234567890", nil)
 	r.ServeHTTP(w, req)
 
 	if w.Code != http.StatusOK {
@@ -318,16 +309,17 @@ func TestVerifySignature_UserNotFound(t *testing.T) {
 	r.POST("/api/auth/verify", VerifySignature)
 
 	body, _ := json.Marshal(map[string]string{
-		"address":   "0xnonexistent",
+		"address":   "0x1111111111111111111111111111111111111111",
 		"signature": "0xsignature",
+		"message":   "localhost wants you to sign in with your Ethereum account:\n0x1111111111111111111111111111111111111111\n\nURI: http://localhost:8080\nVersion: 1\nChain ID: 11155111\nNonce: some-nonce\nIssued At: 2026-01-01T00:00:00Z\nExpiration Time: 2026-01-01T00:05:00Z",
 	})
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("POST", "/api/auth/verify", bytes.NewBuffer(body))
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(w, req)
 
-	if w.Code != http.StatusNotFound {
-		t.Errorf("expected 404 for nonexistent user, got %d", w.Code)
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401 for nonexistent user, got %d", w.Code)
 	}
 }
 

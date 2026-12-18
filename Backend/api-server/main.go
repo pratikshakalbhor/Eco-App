@@ -3,6 +3,7 @@ package main
 import (
 	"ecochain-backend/config"
 	"ecochain-backend/routes"
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -13,11 +14,23 @@ import (
 	"github.com/joho/godotenv"
 )
 
+func validateJWTConfig() error {
+	if len(os.Getenv("JWT_SECRET")) < 32 {
+		return fmt.Errorf("JWT_SECRET must be at least 32 characters (generate with: openssl rand -hex 32)")
+	}
+	return nil
+}
+
 func main() {
 	// Load environment variables
-	err := godotenv.Load()
-	if err != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("Error loading .env file, using system env")
+	}
+
+	// Refuse to start with a weak signing secret. JWT_SECRET protects every
+	// session cookie; a short secret is trivially brute-forced.
+	if err := validateJWTConfig(); err != nil {
+		log.Fatal(err)
 	}
 
 	// Initialize Database
@@ -36,7 +49,7 @@ func main() {
 	if extra := os.Getenv("CORS_ORIGINS"); extra != "" {
 		for _, o := range strings.Split(extra, ",") {
 			o = strings.TrimSpace(o)
-			if o != "" {
+			if o != "" && o != "*" {
 				allowedOrigins = append(allowedOrigins, o)
 			}
 		}

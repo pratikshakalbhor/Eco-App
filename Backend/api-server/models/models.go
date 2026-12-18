@@ -8,10 +8,14 @@ import (
 )
 
 type User struct {
-	ID                  uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	WalletAddress       string    `gorm:"unique;not null" json:"wallet_address"`
-	Nonce               string    `json:"-"`
-	FullName            string    `json:"full_name"`
+	ID             uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	WalletAddress  string    `gorm:"unique;not null" json:"wallet_address"`
+	Nonce          string    `json:"-"`
+	// NonceExpiresAt is the absolute deadline after which a stored nonce can no
+	// longer be used to authenticate. Set by GetNonce (5 minutes by default);
+	// nil means no usable nonce.
+	NonceExpiresAt *time.Time `json:"-"`
+	FullName       string     `json:"full_name"`
 	AvatarURL           string    `json:"avatar_url"`
 	Role                string    `gorm:"default:'user'" json:"role"`
 	XPPoints            int       `gorm:"default:0" json:"xp_points"`

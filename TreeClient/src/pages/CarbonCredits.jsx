@@ -39,9 +39,7 @@ export default function CarbonCredits() {
   const { data, isLoading } = useQuery({
     queryKey: ['carbon-credits'],
     queryFn: async () => {
-      const token = localStorage.getItem('eco_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const { data } = await axios.get(`${API_URL}/api/credits`, { headers });
+      const { data } = await axios.get(`${API_URL}/api/credits`);
       return data;
     },
     staleTime: 60_000,
@@ -51,9 +49,7 @@ export default function CarbonCredits() {
   const { data: ledgerHistory = [] } = useQuery({
     queryKey: ['credit-history'],
     queryFn: async () => {
-      const token = localStorage.getItem('eco_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const { data } = await axios.get(`${API_URL}/api/credits/history`, { headers });
+      const { data } = await axios.get(`${API_URL}/api/credits/history`);
       return data;
     },
     staleTime: 60_000,
@@ -326,13 +322,11 @@ function BurnForm({ onDone }) {
         setTxHash(hash);
       }
 
-      const token = localStorage.getItem('eco_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const { data } = await axios.post(`${API_URL}/api/credits/burn`, {
         amount: val,
         purpose: purpose || 'Carbon Offset',
         tx_hash: hash,
-      }, { headers });
+      });
       setResult(data);
       setAmount(''); setPurpose(''); setTxHash('');
       onDone?.();

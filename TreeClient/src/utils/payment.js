@@ -16,12 +16,9 @@ import API_URL from './config.js';
  * rather than sending funds to an address the backend will refuse to credit.
  */
 export async function fetchPaymentConfig() {
-    const token = localStorage.getItem('eco_token');
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
     let data;
     try {
-        const response = await axios.get(`${API_URL}/api/marketplace/payment-config`, { headers });
+        const response = await axios.get(`${API_URL}/api/marketplace/payment-config`);
         data = response && response.data;
     } catch (error) {
         console.error('Failed to load the marketplace payment configuration:', error);

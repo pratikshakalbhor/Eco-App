@@ -7,14 +7,8 @@ export const uploadToIPFS = async (file) => {
     let data = new FormData();
     data.append('file', file);
 
-    const token = localStorage.getItem('eco_token');
-    const headers = {};
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-
     try {
-        const response = await axios.post(url, data, { headers });
+        const response = await axios.post(url, data);
         
         return {
             hash: response.data.ipfs_hash,

@@ -27,6 +27,10 @@ func SetupRoutes(r *gin.Engine) {
 		{
 			auth.GET("/nonce", authLimiter.Handler(), controllers.GetNonce)
 			auth.POST("/verify", verifyLimiter.Handler(), controllers.VerifySignature)
+			// Logout clears the httpOnly session cookie. It is rate limited
+			// but does not require a session: clearing a cookie that the
+			// caller does not possess is a no-op.
+			auth.POST("/logout", authLimiter.Handler(), controllers.Logout)
 		}
 
 		// ── Public Routes ────────────────────────────────────────────

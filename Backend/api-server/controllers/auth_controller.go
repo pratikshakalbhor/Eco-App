@@ -3,12 +3,16 @@ package controllers
 import (
 	"crypto/rand"
 	"ecochain-backend/config"
+	"ecochain-backend/middleware"
 	"ecochain-backend/models"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,127 +23,301 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
-// GetNonce returns a new nonce for a given wallet address
+// walletAddressRE validates a checksummed-or-lowercase Ethereum address.
+var walletAddressRE = regexp.MustCompile(`^0x[0-9a-fA-F]{40}$`)
+
+// nonceIPLimiter and nonceAddrLimiter bound nonce generation per IP and per
+// wallet address separately so an attacker cannot flood user creation from one
+// IP or overwrite a victim's pending nonce from another IP.
+var (
+	nonceIPLimiter   = middleware.NewRateLimiter(20, time.Minute)
+	nonceAddrLimiter = middleware.NewRateLimiter(1, 30*time.Second)
+)
+
+// ResetNonceLimitersForTest clears the in-memory GetNonce rate limiters so
+// unit tests stay isolated from each other.
+func ResetNonceLimitersForTest() {
+	nonceIPLimiter.Reset()
+	nonceAddrLimiter.Reset()
+}
+
+// validAddress reports whether s is a well-formed Ethereum address.
+func validAddress(s string) bool {
+	return walletAddressRE.MatchString(s)
+}
+
+// GetNonce returns a new nonce for a given wallet address.
+//
+// The address is validated before any DB access, so arbitrary strings never
+// create user rows. Requests are rate-limited both per client IP and per
+// target address so an attacker cannot overwrite another address's pending
+// nonce.
 func GetNonce(c *gin.Context) {
-	// Normalise address to lowercase for consistent DB storage
-	walletAddress := strings.ToLower(c.Query("address"))
-	if walletAddress == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Wallet address required"})
+	walletAddress := strings.ToLower(strings.TrimSpace(c.Query("address")))
+	if !validAddress(walletAddress) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid wallet address format"})
 		return
 	}
 
-	nonce := make([]byte, 16)
-	rand.Read(nonce)
-	nonceStr := hex.EncodeToString(nonce)
+	if !nonceIPLimiter.AllowKey(c.ClientIP()) || !nonceAddrLimiter.AllowKey(walletAddress) {
+		c.JSON(http.StatusTooManyRequests, gin.H{"error": "Too many nonce requests. Please wait before requesting another."})
+		return
+	}
 
-	log.Printf("[GetNonce] address=%s  nonce=%s", walletAddress, nonceStr)
+	nonceBytes := make([]byte, 16)
+	if _, err := rand.Read(nonceBytes); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate nonce"})
+		return
+	}
+	nonceStr := hex.EncodeToString(nonceBytes)
+	now := time.Now()
+	expiresAt := now.Add(5 * time.Minute)
 
 	var user models.User
-	result := config.DB.Where("wallet_address = ?", walletAddress).First(&user)
+	err := config.DB.Where("wallet_address = ?", walletAddress).First(&user).Error
 
-	if result.Error != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		// Create new user
 		user = models.User{
-			ID:            uuid.New(),
-			WalletAddress: walletAddress,
-			Nonce:         nonceStr,
-			Role:          "user",
+			ID:             uuid.New(),
+			WalletAddress:  walletAddress,
+			Nonce:          nonceStr,
+			NonceExpiresAt: &expiresAt,
+			Role:           "user",
 		}
 		if err := config.DB.Create(&user).Error; err != nil {
 			log.Printf("[GetNonce] ERROR creating user: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
 			return
 		}
-		log.Printf("[GetNonce] New user created id=%s", user.ID)
+	} else if err != nil {
+		log.Printf("[GetNonce] ERROR querying user: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user"})
+		return
 	} else {
-		// Update nonce only — avoid overwriting other fields
-		if err := config.DB.Model(&user).Update("nonce", nonceStr).Error; err != nil {
+		// Update nonce and expiry only — avoid overwriting other fields.
+		if err := config.DB.Model(&models.User{}).Where("id = ?", user.ID).Updates(map[string]any{
+			"nonce":            nonceStr,
+			"nonce_expires_at": expiresAt,
+		}).Error; err != nil {
 			log.Printf("[GetNonce] ERROR updating nonce: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update nonce"})
 			return
 		}
-		log.Printf("[GetNonce] Nonce updated for existing user id=%s", user.ID)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"nonce": nonceStr})
 }
 
-// VerifySignature checks the signed nonce and returns a JWT
+// siweMessage holds the parsed fields of an EIP-4361 sign-in message.
+type siweMessage struct {
+	Domain      string
+	Address     string
+	URI         string
+	Version     string
+	ChainID     string
+	Nonce       string
+	IssuedAt    string
+	Expiration  string
+	Raw         string
+}
+
+// parseSiweMessage splits an EIP-4361 message into its fields.
+//
+// Expected shape:
+//
+//	<domain> wants you to sign in with your Ethereum account:
+//	<address>
+//
+//	URI: <uri>
+//	Version: 1
+//	Chain ID: <chain-id>
+//	Nonce: <nonce>
+//	Issued At: <rfc3339>
+//	Expiration Time: <rfc3339>
+func parseSiweMessage(msg string) (siweMessage, bool) {
+	var s siweMessage
+	s.Raw = msg
+	lines := strings.Split(strings.ReplaceAll(msg, "\r\n", "\n"), "\n")
+	if len(lines) < 8 {
+		return s, false
+	}
+
+	prefix := " wants you to sign in with your Ethereum account:"
+	if !strings.HasSuffix(lines[0], prefix) {
+		return s, false
+	}
+	s.Domain = strings.TrimSpace(strings.TrimSuffix(lines[0], prefix))
+	s.Address = strings.ToLower(strings.TrimSpace(lines[1]))
+	if len(lines[2]) != 0 {
+		return s, false
+	}
+
+	for _, line := range lines[3:] {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		kv := strings.SplitN(line, ":", 2)
+		if len(kv) != 2 {
+			continue
+		}
+		key := strings.TrimSpace(kv[0])
+		value := strings.TrimSpace(kv[1])
+		switch key {
+		case "URI":
+			s.URI = value
+		case "Version":
+			s.Version = value
+		case "Chain ID":
+			s.ChainID = value
+		case "Nonce":
+			s.Nonce = value
+		case "Issued At":
+			s.IssuedAt = value
+		case "Expiration Time":
+			s.Expiration = value
+		}
+	}
+	if s.Domain == "" || !validAddress(s.Address) || s.URI == "" || s.Version == "" || s.ChainID == "" || s.Nonce == "" || s.IssuedAt == "" || s.Expiration == "" {
+		return s, false
+	}
+	return s, true
+}
+
+// VerifySignature checks a SIWE-style signed message and issues a session JWT.
+//
+// The frontend signs an EIP-4361 message (domain, URI, chain ID, nonce,
+// issued-at, expiration-time). The server verifies the domain and chain ID
+// against config, rejects expired messages, and only accepts nonces it issued
+// itself. The nonce is consumed atomically: only one concurrent request can
+// succeed. On success the JWT (1-hour lifetime) is set as an httpOnly cookie
+// and never returned in the response body.
 func VerifySignature(c *gin.Context) {
 	var input struct {
 		WalletAddress string `json:"address" binding:"required"`
 		Signature     string `json:"signature" binding:"required"`
+		Message       string `json:"message" binding:"required"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
 		return
 	}
 
-	// Normalise address to lowercase to match stored value
-	input.WalletAddress = strings.ToLower(input.WalletAddress)
+	input.WalletAddress = strings.ToLower(strings.TrimSpace(input.WalletAddress))
+	if !validAddress(input.WalletAddress) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid wallet address format"})
+		return
+	}
 
-	log.Printf("[VerifySignature] address=%s  sig=%s", input.WalletAddress, input.Signature)
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if len(jwtSecret) < 32 {
+		// Never sign with an empty or weak secret.
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Server misconfigured"})
+		return
+	}
+
+	siweDomain := strings.TrimSpace(os.Getenv("SIWE_DOMAIN"))
+	siweURI := strings.TrimSpace(os.Getenv("SIWE_URI"))
+	siweChainID := strings.TrimSpace(os.Getenv("CHAIN_ID"))
+	if siweDomain == "" || siweChainID == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Server misconfigured"})
+		return
+	}
 
 	var user models.User
 	if err := config.DB.Where("wallet_address = ?", input.WalletAddress).First(&user).Error; err != nil {
-		log.Printf("[VerifySignature] User not found for address=%s", input.WalletAddress)
-		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
 		return
 	}
 
-	log.Printf("[VerifySignature] Found user id=%s  stored_nonce=%s", user.ID, user.Nonce)
-
-	if user.Nonce == "" {
-		log.Printf("[VerifySignature] ERROR: nonce is empty for user %s", user.ID)
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Nonce expired or missing. Please request a new nonce."})
+	now := time.Now()
+	if user.Nonce == "" || user.NonceExpiresAt == nil || !user.NonceExpiresAt.After(now) {
+		// Never distinguish "no nonce requested" from "nonce already consumed":
+		// both mean the caller must request a fresh nonce.
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Nonce expired or missing. Please request a new nonce."})
 		return
 	}
 
-	// The message the frontend signs — must match EXACTLY what useAuth.jsx builds
-	msg := fmt.Sprintf("EcoChain Auth Nonce: %s", user.Nonce)
-	log.Printf("[VerifySignature] message_to_verify=%q", msg)
+	msg, ok := parseSiweMessage(input.Message)
+	if !ok ||
+		!strings.EqualFold(msg.Domain, siweDomain) ||
+		msg.Address != input.WalletAddress ||
+		msg.Version != "1" ||
+		msg.ChainID != siweChainID ||
+		msg.Nonce != user.Nonce {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		return
+	}
 
-	recoveredAddr, err := recoverAddress(input.Signature, msg)
+	if siweURI != "" {
+		if msg.URI != siweURI {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+			return
+		}
+	} else {
+		parsedURI, err := url.ParseRequestURI(msg.URI)
+		if err != nil || (parsedURI.Scheme != "http" && parsedURI.Scheme != "https") || parsedURI.Host == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+			return
+		}
+	}
+
+	issuedAt, err := time.Parse(time.RFC3339, msg.IssuedAt)
+	if err != nil || issuedAt.IsZero() || issuedAt.After(now.Add(5*time.Minute)) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		return
+	}
+
+	expiration, err := time.Parse(time.RFC3339, msg.Expiration)
+	if err != nil || expiration.IsZero() || !expiration.After(now) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		return
+	}
+	if !expiration.After(issuedAt) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
+		return
+	}
+
+	recoveredAddr, err := recoverAddress(input.Signature, input.Message)
 	if err != nil {
-		log.Printf("[VerifySignature] recoverAddress error: %v", err)
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Signature recovery failed"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
 		return
 	}
-
-	log.Printf("[VerifySignature] recovered=%s  expected=%s", recoveredAddr, input.WalletAddress)
-
 	if recoveredAddr != input.WalletAddress {
-		log.Printf("[VerifySignature] Address mismatch — invalid signature")
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid signature"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authentication request"})
 		return
 	}
 
-	log.Printf("[VerifySignature] Signature VALID — issuing JWT")
+	// Consume the nonce atomically: only one request can succeed, and an
+	// expired nonce never matches.
+	result := config.DB.Model(&models.User{}).
+		Where("id = ? AND nonce = ? AND nonce_expires_at > ?", user.ID, user.Nonce, now).
+		Updates(map[string]any{
+			"nonce":            "",
+			"nonce_expires_at": nil,
+		})
+	if result.Error != nil {
+		log.Printf("[VerifySignature] ERROR consuming nonce: %v", result.Error)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to consume nonce"})
+		return
+	}
+	if result.RowsAffected == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Nonce expired or already consumed"})
+		return
+	}
 
-	// Clear nonce after successful login (replay protection)
-	config.DB.Model(&user).Update("nonce", "")
-
-	// Generate JWT
-	//
-	// NOTE: reduced from 72h to 24h. No refresh-token flow is implemented yet,
-	// so a 24h session is a compromise between usability and security for a
-	// carbon-credit application. After expiry the user simply reconnects their
-	// wallet (nonce -> signature -> new JWT). A shorter lifetime plus a real
-	// refresh-token flow is recommended for production.
+	// Issue a short-lived (1 hour) session JWT carried in a cookie only.
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id":        user.ID.String(),
 		"wallet_address": user.WalletAddress,
 		"role":           user.Role,
-		"exp":            time.Now().Add(time.Hour * 24).Unix(),
+		"exp":            now.Add(time.Hour).Unix(),
 	})
-
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if jwtSecret == "" {
-		log.Printf("[VerifySignature] WARNING: JWT_SECRET is empty!")
-	}
 
 	tokenString, err := token.SignedString([]byte(jwtSecret))
 	if err != nil {
@@ -148,10 +326,15 @@ func VerifySignature(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"token": tokenString,
-		"user":  user,
-	})
+	middleware.SetAuthCookie(c, tokenString)
+
+	c.JSON(http.StatusOK, gin.H{"user": user})
+}
+
+// Logout clears the httpOnly session cookie.
+func Logout(c *gin.Context) {
+	middleware.ClearAuthCookie(c)
+	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }
 
 func GetMe(c *gin.Context) {
@@ -235,6 +418,7 @@ func UpdateUserRole(c *gin.Context) {
 		return
 	}
 
+	middleware.InvalidateRoleCache(targetUserID)
 	c.JSON(http.StatusOK, gin.H{"message": "Role updated successfully", "new_role": input.Role})
 }
 

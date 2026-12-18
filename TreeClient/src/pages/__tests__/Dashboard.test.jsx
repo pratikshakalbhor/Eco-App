@@ -6,6 +6,16 @@ import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '@/pages/Dashboard';
 import API_URL from '@/utils/config.js';
 
+// The dashboard now reads the session from the httpOnly cookie via useAuth.
+// In these tests there is no session, so the user is null.
+vi.mock('@/hooks/authContext', () => {
+  const ctx = React.createContext(null);
+  return {
+    AuthContext: ctx,
+    useAuth: vi.fn(() => ({ user: null, login: vi.fn(), logout: vi.fn(), loading: false })),
+  };
+});
+
 // Mock axios — Dashboard calls axios.get directly for its queries.
 vi.mock('axios', () => {
   const instance = {

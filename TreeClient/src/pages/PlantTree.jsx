@@ -210,9 +210,7 @@ export default function RedesignedPlantTree() {
         replanted_debt_id: debtId || "",
       };
 
-      const token = localStorage.getItem('eco_token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const { data } = await axios.post(`${API_URL}/api/trees`, payload, { headers });
+      const { data } = await axios.post(`${API_URL}/api/trees`, payload);
 
       setSuccess(true);
       setBlockchainData(prev => ({ ...prev, tree_id: data.tree.tree_id }));

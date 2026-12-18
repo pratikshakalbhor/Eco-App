@@ -11,6 +11,7 @@ import {
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { cleanImageUrl } from '../utils/imageUtils';
+import { useAuth } from '../hooks/authContext';
 
 // The beginner's 5-step EcoChain journey.
 const JOURNEY = [
@@ -23,6 +24,7 @@ const JOURNEY = [
 
 export default function EcoChainDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const { data: stats = { total: 0, pending: 0, verified: 0, rejected: 0 }, isLoading: isStatsLoading } = useQuery({
     queryKey: ['tree-stats'],
@@ -46,7 +48,7 @@ export default function EcoChainDashboard() {
       const { data } = await axios.get(`${API_URL}/api/credits/balance`);
       return data;
     },
-    enabled: !!localStorage.getItem('eco_token'),
+    enabled: !!user,
   });
 
   // Beginner metrics from the user's own trees.
