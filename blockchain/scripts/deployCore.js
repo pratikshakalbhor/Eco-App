@@ -126,7 +126,7 @@ async function deployAndWire(options = {}) {
         addresses: {
             ecoToken: ecoTokenAddress,
             ecoChainTree: ecoChainTreeAddress,
-            reparationRegistry: registryAddress,
+            replantationRegistry: registryAddress,
         },
     };
 }

@@ -1,7 +1,13 @@
-const { ethers } = require("hardhat");
+const { ethers, network: hreNetwork } = require("hardhat");
 const fs = require("fs");
 const path = require("path");
 const { deployAndWire } = require("./deployCore");
+
+function assertValidAddress(label, value) {
+    if (!value || !ethers.isAddress(value) || value === ethers.ZeroAddress) {
+        throw new Error(`Deployment failed: required address "${label}" is missing or invalid (${value})`);
+    }
+}
 
 /**
  * Deploys the EcoChain contracts to the selected network.
@@ -24,10 +30,11 @@ const { deployAndWire } = require("./deployCore");
  *   npx hardhat run scripts/deploy.js --network sepolia
  */
 async function main() {
-    const network = await ethers.provider.getNetwork();
-    const chainId = network.chainId.toString();
+    const providerNetwork = await ethers.provider.getNetwork();
+    const networkName = hreNetwork?.name || providerNetwork.name;
+    const chainId = providerNetwork.chainId.toString();
 
-    console.log(`\nDeploying EcoChain contracts to "${network.name}" (chainId ${chainId})`);
+    console.log(`\nDeploying EcoChain contracts to "${networkName}" (chainId ${chainId})`);
 
     const deployer = (await ethers.getSigners())[0];
     console.log(`Deployer: ${deployer.address}`);
@@ -44,11 +51,24 @@ async function main() {
     console.log(`FREEZER:  ${freezer}`);
 
     const result = await deployAndWire({ admin, verifier, pauser, freezer });
-    const { ecoToken, registry, ecoChainTree, addresses } = result;
+    const { ecoToken, ecoChainTree, addresses } = result;
+
+    const requiredAddresses = {
+        ecoToken: addresses?.ecoToken,
+        ecoChainTree: addresses?.ecoChainTree,
+        replantationRegistry: addresses?.replantationRegistry,
+        admin,
+        verifier,
+        pauser,
+        freezer,
+    };
+    for (const [label, addr] of Object.entries(requiredAddresses)) {
+        assertValidAddress(label, addr);
+    }
 
     console.log("\nDeployed contracts:");
-    console.log(`  EcoToken            ${addresses.ecoToken}`);
-    console.log(`  EcoChainTree        ${addresses.ecoChainTree}`);
+    console.log(`  EcoToken             ${addresses.ecoToken}`);
+    console.log(`  EcoChainTree         ${addresses.ecoChainTree}`);
     console.log(`  ReplantationRegistry ${addresses.replantationRegistry}`);
 
     // ── Record the deployment ──────────────────────────────────────────────
@@ -56,7 +76,7 @@ async function main() {
     fs.mkdirSync(deploymentsDir, { recursive: true });
 
     const record = {
-        network: network.name,
+        network: networkName,
         chainId,
         deployedAt: new Date().toISOString(),
         deployer: deployer.address,
@@ -68,7 +88,11 @@ async function main() {
         },
     };
 
-    const recordPath = path.join(deploymentsDir, `${network.name}.json`);
+    for (const [name, addr] of Object.entries(record.contracts)) {
+        assertValidAddress(`contracts.${name}`, addr);
+    }
+
+    const recordPath = path.join(deploymentsDir, `${networkName}.json`);
     fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
     console.log(`\nDeployment recorded in ${path.relative(process.cwd(), recordPath)}`);
 
