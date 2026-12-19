@@ -101,6 +101,9 @@ func TestVerifyTree_AutoClearRollbackOnErrorDoesNotLeavePartialState(t *testing.
 	}
 	t.Cleanup(func() {
 		config.MigrateAndIndex(db)
+		if !db.Migrator().HasTable(&models.RestorationCertificate{}) {
+			t.Fatalf("expected restoration_certificates to be restored after cleanup MigrateAndIndex")
+		}
 	})
 
 	r := setupIntegrityRouter(uuid.New(), "0xverifier")

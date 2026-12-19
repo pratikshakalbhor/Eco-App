@@ -665,25 +665,42 @@ func stubPaymentVerifier(t *testing.T, fn services.PaymentVerificationFunc) {
 }
 
 // acceptPayment accepts any payment and records the arguments it was called
-// with so a test can assert how the server computed the requirement.
+// with in a mutex-protected paymentCall so concurrent tests stay race-free.
 func acceptPayment(t *testing.T) *paymentCall {
 	t.Helper()
 	call := &paymentCall{}
 	stubPaymentVerifier(t, func(txHash, toAddress, fromAddress string, minWei *big.Int) error {
-		call.TxHash = txHash
-		call.To = toAddress
-		call.From = fromAddress
-		call.MinWei = minWei
+		var minCopy *big.Int
+		if minWei != nil {
+			minCopy = new(big.Int).Set(minWei)
+		}
+		call.mu.Lock()
+		call.txHash = txHash
+		call.to = toAddress
+		call.from = fromAddress
+		call.minWei = minCopy
+		call.mu.Unlock()
 		return nil
 	})
 	return call
 }
 
 type paymentCall struct {
-	TxHash string
-	To     string
-	From   string
-	MinWei *big.Int
+	mu     sync.Mutex
+	txHash string
+	to     string
+	from   string
+	minWei *big.Int
+}
+
+func (c *paymentCall) snapshot() (txHash, to, from string, minWei *big.Int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var minCopy *big.Int
+	if c.minWei != nil {
+		minCopy = new(big.Int).Set(c.minWei)
+	}
+	return c.txHash, c.to, c.from, minCopy
 }
 
 func postBuy(t *testing.T, r *gin.Engine, body map[string]interface{}) *httptest.ResponseRecorder {
@@ -962,22 +979,23 @@ func TestBuyCredits_ComputesMinimumPaymentServerSide(t *testing.T) {
 		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
 	}
 
-	if call.From != "0xtestwallet" {
-		t.Errorf("expected the buyer wallet to be checked as the payment sender, got %q", call.From)
+	_, gotTo, gotFrom, gotMinWei := call.snapshot()
+	if gotFrom != "0xtestwallet" {
+		t.Errorf("expected the buyer wallet to be checked as the payment sender, got %q", gotFrom)
 	}
-	if call.To != testPlatformWallet {
-		t.Errorf("expected the platform wallet to be the recipient, got %q", call.To)
+	if gotTo != testPlatformWallet {
+		t.Errorf("expected the platform wallet to be the recipient, got %q", gotTo)
 	}
 
 	// 2 credits x 700 INR = 1400 INR; at 320000 INR/ETH that is 0.004375 ETH.
 	expectedWei := services.EthToWei(1400.0 / 320000.0)
-	if call.MinWei == nil || call.MinWei.Cmp(expectedWei) != 0 {
-		t.Errorf("expected minimum payment %s wei, got %v", expectedWei, call.MinWei)
+	if gotMinWei == nil || gotMinWei.Cmp(expectedWei) != 0 {
+		t.Errorf("expected minimum payment %s wei, got %v", expectedWei, gotMinWei)
 	}
 
 	// The dust claim must not have been honoured.
-	if call.MinWei.Cmp(services.EthToWei(0.0000001)) <= 0 {
-		t.Errorf("the client-supplied dust amount was accepted as the minimum: %s wei", call.MinWei)
+	if gotMinWei.Cmp(services.EthToWei(0.0000001)) <= 0 {
+		t.Errorf("the client-supplied dust amount was accepted as the minimum: %s wei", gotMinWei)
 	}
 }
 

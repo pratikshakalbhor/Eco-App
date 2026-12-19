@@ -292,6 +292,9 @@ func TestVerifyTree_ReplacementClearsDebtWhenEnoughTreesVerified(t *testing.T) {
 	setupTestEnv(t)
 	t.Setenv("RPC_URL", "")
 	db := setupTestDB(t)
+	if !db.Migrator().HasTable(&models.RestorationCertificate{}) {
+		t.Fatal("expected restoration_certificates table to exist after testdb.Open / MigrateAndIndex")
+	}
 
 	debt, original, replacement := createReplantScenario(t, db, "PENDING_VERIFICATION", 2)
 	db.Model(&models.Tree{}).Where("id = ?", replacement.ID).
@@ -334,6 +337,10 @@ func TestVerifyTree_ReplacementClearsDebtWhenEnoughTreesVerified(t *testing.T) {
 	}
 	if reloaded.CertificateID == "" {
 		t.Error("expected a restoration certificate")
+	}
+	var cert models.RestorationCertificate
+	if err := db.First(&cert, "certificate_id = ? AND debt_id = ?", reloaded.CertificateID, debt.ID).Error; err != nil {
+		t.Fatalf("expected restoration certificate row %q for debt %s to exist: %v", reloaded.CertificateID, debt.ID, err)
 	}
 
 	var credit models.CarbonCredit
