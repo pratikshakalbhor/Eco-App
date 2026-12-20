@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./hooks/useAuth";
 import { useAuth } from "./hooks/authContext";
@@ -19,6 +19,10 @@ import Debt from "./pages/Debt";
 import Marketplace from "./pages/Marketplace";
 import CarbonCredits from "./pages/CarbonCredits";
 import AdminDashboard from "./pages/AdminDashboard";
+import { Suspense, lazy } from 'react';
+
+const LandingPage = lazy(() => import('./pages/Landing'));
+const ExplorePage = lazy(() => import('./pages/Explore'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,7 +37,7 @@ const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) return <div className="h-screen flex items-center justify-center bg-eco-deep text-white text-sm font-black tracking-widest uppercase animate-pulse">Loading EcoChain...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  return children;
+  return children ? children : <Outlet />;
 };
 
 // Enforces role-based access — redirects non-authorized users to dashboard
@@ -51,39 +55,58 @@ function App() {
       <AuthProvider>
         <Router>
           <Routes>
-            <Route path="/login" element={<Login />} />
+            {/* Public routes — no session required. */}
             <Route path="/" element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }>
-              <Route index element={<Navigate to="/dashboard" replace />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="planttree" element={<PlantTree />} />
-              <Route path="mytrees" element={<MyTree />} />
-              <Route path="tree/:id" element={<TreeDetails />} />
-              <Route path="tree/:id/report-cut" element={<ReportCut />} />
-              <Route path="debt" element={<Debt />} />
-              <Route path="certificate/:id" element={<Certificate />} />
-              <Route path="environment" element={<Environment />} />
-              <Route path="marketplace" element={<Marketplace />} />
-              <Route path="carboncredits" element={<CarbonCredits />} />
-              <Route path="map" element={<Map />} />
-              <Route path="profile" element={<Profile />} />
+              <Suspense fallback={
+                <div className="min-h-screen bg-eco-bg flex items-center justify-center">
+                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading EcoChain</div>
+                </div>
+              }>
+                <LandingPage />
+              </Suspense>
+            } />
+            <Route path="/explore" element={
+              <Suspense fallback={
+                <div className="min-h-screen bg-eco-bg flex items-center justify-center">
+                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading EcoChain</div>
+                </div>
+              }>
+                <ExplorePage />
+              </Suspense>
+            } />
+            <Route path="/login" element={<Login />} />
 
-              {/* Verifier / Admin - role enforced */}
-              <Route path="verification" element={
-                <RoleRoute allowedRoles={['verifier', 'admin']}>
-                  <VerificationQueue />
-                </RoleRoute>
-              } />
+            {/* Protected routes — require an authenticated session. Layout
+              (with the sidebar) wraps all of them. */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/planttree" element={<PlantTree />} />
+                <Route path="/mytrees" element={<MyTree />} />
+                <Route path="/tree/:id" element={<TreeDetails />} />
+                <Route path="/tree/:id/report-cut" element={<ReportCut />} />
+                <Route path="/debt" element={<Debt />} />
+                <Route path="/certificate/:id" element={<Certificate />} />
+                <Route path="/environment" element={<Environment />} />
+                <Route path="/marketplace" element={<Marketplace />} />
+                <Route path="/carboncredits" element={<CarbonCredits />} />
+                <Route path="/map" element={<Map />} />
+                <Route path="/profile" element={<Profile />} />
 
-              {/* Admin only */}
-              <Route path="admin" element={
-                <RoleRoute allowedRoles={['admin']}>
-                  <AdminDashboard />
-                </RoleRoute>
-              } />
+                {/* Verifier / Admin - role enforced */}
+                <Route path="/verification" element={
+                  <RoleRoute allowedRoles={['verifier', 'admin']}>
+                    <VerificationQueue />
+                  </RoleRoute>
+                } />
+
+                {/* Admin only */}
+                <Route path="/admin" element={
+                  <RoleRoute allowedRoles={['admin']}>
+                    <AdminDashboard />
+                  </RoleRoute>
+                } />
+              </Route>
             </Route>
           </Routes>
         </Router>
