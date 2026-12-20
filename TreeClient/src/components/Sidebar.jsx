@@ -56,6 +56,7 @@ const Sidebar = ({ setSidebarOpen }) => {
         </div>
         <LogOut
           onClick={logout}
+          aria-label="Logout"
           className="w-5 text-eco-mint hover:text-[#FDA4AF] transition cursor-pointer shrink-0"
         />
       </div>

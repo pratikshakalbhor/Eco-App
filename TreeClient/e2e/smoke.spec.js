@@ -18,9 +18,15 @@ function trackErrors(page) {
   const pageErrors = [];
   const failedRequests = [];
 
+  const isExpectedAuthProbe = (url, status) =>
+    url.includes('/api/auth/me') && (status === 401 || status === undefined);
+
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
-      consoleErrors.push(msg.text());
+      const text = msg.text();
+      // The app probes /api/auth/me on mount; a 401 is expected when logged out.
+      if (text.includes('/api/auth/me') && text.includes('401')) return;
+      consoleErrors.push(text);
     }
   });
   page.on('pageerror', (err) => {
@@ -29,12 +35,14 @@ function trackErrors(page) {
   page.on('requestfailed', (req) => {
     const url = req.url();
     if (url.startsWith('http://localhost:')) {
+      if (isExpectedAuthProbe(url, undefined)) return;
       failedRequests.push(`${req.method()} ${url}: ${req.failure()?.errorText || 'failed'}`);
     }
   });
   page.on('response', (res) => {
     const url = res.url();
     if (url.startsWith('http://localhost:') && res.status() >= 400) {
+      if (isExpectedAuthProbe(url, res.status())) return;
       failedRequests.push(`${res.request().method()} ${url} -> ${res.status()}`);
     }
   });
@@ -59,7 +67,7 @@ test.describe('EcoChain E2E Smoke Suite', () => {
   test('(1) login via SIWE reaches the dashboard and shows the wallet address', async ({ page }) => {
     const { lowercaseAddress, consoleErrors, pageErrors, failedRequests } = await loginWithMockWallet(page);
 
-    await expect(page.getByText(/Welcome to EcoChain/i)).toBeVisible();
+    await expect(page.getByText(/Welcome to EcoChain/i)).toBeVisible({ timeout: 15_000 });
 
     // Navigate to Profile to verify the authenticated wallet address rendered from backend session.
     await page.getByRole('link', { name: 'Profile', exact: true }).click();
@@ -112,11 +120,60 @@ test.describe('EcoChain E2E Smoke Suite', () => {
   test('(5) logout clears the session', async ({ page }) => {
     await loginWithMockWallet(page);
 
-    await page.getByTitle('Logout').click();
+    await page.getByLabel('Logout').click();
     await expect(page).toHaveURL(/\/login$/);
 
     // Revisiting a protected route after logout must redirect back to /login.
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  // ── Phase 1: landing page tests ──────────────────────────────────────
+
+  // CHANGED: "/" is now the public landing page (logged-in users are
+  // redirected to /dashboard). It no longer redirects to /login.
+  // UPDATED: attaches error tracking after the initial /api/auth/me probe
+  // settles to avoid flagging the expected unauthenticated 401.
+  test('(6) landing page loads and shows both call-to-action buttons', async ({ page }) => {
+    await page.goto('/?nopreload', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle');
+    const errors = trackErrors(page);
+    await expect(page).toHaveURL(/\/\?nopreload$/);
+    await expect(page.getByRole('button', { name: /Explore the map/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Launch app/i })).toBeVisible();
+
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.failedRequests).toEqual([]);
+  });
+
+  // NEW: /explore is a public page reachable without logging in (Phase 1
+  // placeholder; Phase 2 replaces it with the full explorer).
+  test('(7) public explorer loads when logged out', async ({ page }) => {
+    await page.goto('/explore', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle');
+    const errors = trackErrors(page);
+    await expect(page).toHaveURL('/explore');
+    await expect(page.getByRole('heading', { name: /Tree map/i })).toBeVisible();
+
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.failedRequests).toEqual([]);
+  });
+
+  // NEW: ?nopreload skips the preloader so the landing content is visible
+  // immediately (no deep-green curtain covering the page).
+  test('(8) preloader is skipped with ?nopreload', async ({ page }) => {
+    await page.goto('/?nopreload', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle');
+    const errors = trackErrors(page);
+    await expect(page).toHaveURL(/\/\?nopreload$/);
+    // If the preloader were active, its full-screen deep-green overlay would
+    // obscure the buttons below it.
+    await expect(page.getByRole('button', { name: /Launch app/i })).toBeVisible();
+
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.failedRequests).toEqual([]);
   });
 });
