@@ -17,15 +17,20 @@ const AUTH_ERROR_MESSAGES = {
 };
 
 function getLoginErrorMessage(err) {
+  const code = err?.code;
+  const nestedCode = err?.info?.error?.code ?? err?.error?.code;
+  if (code === 4001 || nestedCode === 4001 || code === 'ACTION_REJECTED') {
+    return "Signature request was cancelled. No changes were made.";
+  }
   if (err.message?.includes("MetaMask is not detected") || err.message?.includes("No wallet connected")) {
     return err.message;
   }
   if (err.code === "ERR_NETWORK" || !err.response) {
     return "Backend server is unreachable. Please ensure the API is running at " + import.meta.env.VITE_API_URL;
   }
-  const code = err.response?.data?.code;
-  if (code && AUTH_ERROR_MESSAGES[code]) {
-    return AUTH_ERROR_MESSAGES[code];
+  const apiCode = err.response?.data?.code;
+  if (apiCode && AUTH_ERROR_MESSAGES[apiCode]) {
+    return AUTH_ERROR_MESSAGES[apiCode];
   }
   return err.response?.data?.error || err.message || "Failed to connect wallet. Ensure MetaMask is installed and unlocked.";
 }
@@ -35,6 +40,7 @@ export default function Login() {
   const navigate = useNavigate();
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState("");
+  const [retryAfter, setRetryAfter] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const connectingRef = useRef(false);
@@ -55,8 +61,14 @@ export default function Login() {
     }
   }, [reduceMotion]);
 
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const t = setTimeout(() => setRetryAfter((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearTimeout(t);
+  }, [retryAfter]);
+
   const handleConnect = async () => {
-    if (connectingRef.current) return;
+    if (connectingRef.current || retryAfter > 0) return;
     connectingRef.current = true;
     setIsConnecting(true);
     setError("");
@@ -65,7 +77,14 @@ export default function Login() {
       navigate("/dashboard");
     } catch (err) {
       console.error("Login Error:", err.response?.data?.code || err.message);
-      setError(getLoginErrorMessage(err));
+      if (err?.response?.status === 429) {
+        const retryHeader = Number(err.response?.headers?.['retry-after']);
+        const seconds = Number.isFinite(retryHeader) && retryHeader > 0 ? Math.ceil(retryHeader) : 30;
+        setRetryAfter(seconds);
+        setError(`Too many requests. Please wait ${seconds}s before trying again.`);
+      } else {
+        setError(getLoginErrorMessage(err));
+      }
     } finally {
       connectingRef.current = false;
       setIsConnecting(false);
@@ -86,7 +105,7 @@ export default function Login() {
             autoPlay={!reduceMotion}
             playsInline
             preload="metadata"
-            poster="/media/ecochain-login-poster.jpg"
+            poster="/media/ecochain-login-poster.png"
             onLoadedData={() => setVideoReady(true)}
             onError={() => setVideoFailed(true)}
             aria-hidden="true"
@@ -168,7 +187,7 @@ export default function Login() {
             <button
               type="button"
               onClick={handleConnect}
-              disabled={isConnecting}
+              disabled={isConnecting || retryAfter > 0}
               className="group flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#96F65C] px-6 text-base font-semibold text-[#003D29] shadow-[0_1px_2px_rgba(0,61,41,0.06)] transition-colors duration-200 hover:bg-[#8eea57] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F2] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isConnecting ? (
@@ -193,7 +212,7 @@ export default function Login() {
               <span className="font-mono text-[11px] tracking-wide text-[#526B5D]/80">Chain ID 11155111</span>
             </div>
 
-            {backendUnavailable && !error && (
+            {backendUnavailable && !error && retryAfter <= 0 && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -204,7 +223,18 @@ export default function Login() {
               </motion.div>
             )}
 
-            {error && (
+            {retryAfter > 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="rounded-2xl border border-[#C3D6C8] bg-[#F4F8F2] px-4 py-3 text-sm leading-6 text-[#526B5D]"
+                role="status"
+              >
+                Too many attempts. Please wait {retryAfter}s before trying again.
+              </motion.div>
+            )}
+
+            {error && retryAfter <= 0 && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

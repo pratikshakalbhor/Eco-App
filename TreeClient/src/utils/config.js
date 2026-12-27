@@ -1,25 +1,18 @@
 // Centralised API configuration.
 //
-// The backend URL is provided at build time via the VITE_API_URL
-// environment variable:
-//   Development: VITE_API_URL=http://localhost:8080
-//   Production:  VITE_API_URL=<deployed backend URL>
-//
-// The backend is not deployed yet. In a production build, VITE_API_URL
-// MUST be set to the deployed backend URL before building. If it is
-// absent in production we fail loudly rather than silently hitting
-// localhost or a made-up domain.
+// Development: use VITE_API_URL when provided, otherwise default to localhost.
+// Production: use same-origin "/api" requests so Vercel rewrites proxy to the
+// backend (first-party cookies, no cross-site cookie blocking). Production
+// build variables must not override same-origin routing.
 
 const configuredURL = import.meta.env.VITE_API_URL;
 
 export const API_URL = (() => {
-  if (configuredURL) return configuredURL;
   if (import.meta.env.PROD) {
-    throw new Error(
-      "VITE_API_URL is not set. Configure it to your deployed backend URL before building for production."
-    );
+    // Same-origin in production (Vercel rewrite proxies /api/* to backend).
+    return "";
   }
-  // Development fallback.
+  if (configuredURL) return String(configuredURL).replace(/\/+$/, "");
   return "http://localhost:8080";
 })();
 

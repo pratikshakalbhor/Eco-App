@@ -8,7 +8,7 @@ export const uploadToIPFS = async (file) => {
     data.append('file', file);
 
     try {
-        const response = await axios.post(url, data);
+        const response = await axios.post(url, data, { withCredentials: true });
         
         return {
             hash: response.data.ipfs_hash,
