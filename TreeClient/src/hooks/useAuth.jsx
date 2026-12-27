@@ -9,10 +9,16 @@ import { AuthContext } from './authContext';
 // cookie on cross-origin requests to the API.
 axios.defaults.withCredentials = true;
 
+const AUTH_CHECK_TIMEOUT_MS = 8000;
+
+const isTimeoutError = (error) =>
+  error?.code === 'ECONNABORTED' || /timeout/i.test(error?.message || '');
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const loginInFlightRef = useRef(null);
+  const authRequestIdRef = useRef(0);
 
   useEffect(() => {
     axios.defaults.withCredentials = true;
@@ -72,7 +78,10 @@ export const AuthProvider = ({ children }) => {
           signature,
           message,
         });
+        // Invalidate any in-flight initial auth check so it cannot override this login.
+        authRequestIdRef.current += 1;
         setUser(data.user || null);
+        setLoading(false);
         return data.user;
       } catch (error) {
         console.error("Login failed", error.message);
@@ -87,22 +96,43 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(async () => {
+    // Invalidate any in-flight initial auth check so it cannot override logout.
+    authRequestIdRef.current += 1;
     try {
       await axios.post(`${API_URL}/api/auth/logout`);
     } catch {
       // Best effort: clear local state even if the backend is unreachable.
     }
     setUser(null);
+    setLoading(false);
   }, []);
 
   const checkAuth = useCallback(async () => {
+    const requestId = ++authRequestIdRef.current;
     try {
-      const { data } = await axios.get(`${API_URL}/api/auth/me`);
+      const { data } = await axios.get(`${API_URL}/api/auth/me`, {
+        timeout: AUTH_CHECK_TIMEOUT_MS,
+      });
+      // Ignore stale response if a newer auth transition happened.
+      if (requestId !== authRequestIdRef.current) return;
       setUser(data || null);
-    } catch {
+    } catch (error) {
+      if (requestId !== authRequestIdRef.current) return;
+      // Keep user null on any failure (401, timeout, network, 5xx).
+      // This never grants protected access and allows public pages to render.
       setUser(null);
+      if (isTimeoutError(error)) {
+        console.warn('Auth check timed out; backend may be unavailable.');
+      } else if (error?.response?.status === 401) {
+        // Confirmed unauthenticated response from backend.
+      } else {
+        console.warn('Auth check failed; treating as unauthenticated.', error?.message || error);
+      }
+    } finally {
+      if (requestId === authRequestIdRef.current) {
+        setLoading(false);
+      }
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {

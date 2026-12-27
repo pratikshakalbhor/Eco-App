@@ -40,6 +40,13 @@ function TestComponent() {
   );
 }
 
+function ProtectedLike() {
+  const { user, loading } = useAuth();
+  if (loading) return <div data-testid="protected-state">loading</div>;
+  if (!user) return <div data-testid="protected-state">blocked</div>;
+  return <div data-testid="protected-state">allowed</div>;
+}
+
 describe('useAuth Hook', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -203,5 +210,129 @@ describe('useAuth Hook', () => {
     );
     expect(nonceCalls).toHaveLength(1);
     expect(verifyCalls).toHaveLength(1);
+  });
+
+  it('authenticates when /api/auth/me succeeds and uses an 8s timeout', async () => {
+    const axios = (await import('axios')).default;
+    axios.get.mockResolvedValue({ data: { id: 'u1', role: 'user', wallet_address: '0xtest' } });
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+      expect(screen.getByTestId('user')).toHaveTextContent('user');
+    });
+
+    expect(axios.get).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/auth\/me$/),
+      expect.objectContaining({ timeout: 8000 })
+    );
+  });
+
+  it('treats HTTP 401 as unauthenticated and clears loading', async () => {
+    const axios = (await import('axios')).default;
+    axios.get.mockRejectedValue({ response: { status: 401 }, message: 'Unauthorized' });
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+    });
+  });
+
+  it('clears loading on backend timeout and does not authenticate', async () => {
+    const axios = (await import('axios')).default;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    axios.get.mockRejectedValue({ code: 'ECONNABORTED', message: 'timeout of 8000ms exceeded' });
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+    });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('clears loading on network failure and does not authenticate', async () => {
+    const axios = (await import('axios')).default;
+    axios.get.mockRejectedValue(new Error('Network Error'));
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+    });
+  });
+
+  it('keeps protected routes blocked when auth check cannot be verified', async () => {
+    const axios = (await import('axios')).default;
+    axios.get.mockRejectedValue({ code: 'ECONNABORTED', message: 'timeout of 8000ms exceeded' });
+
+    render(
+      <AuthProvider>
+        <ProtectedLike />
+      </AuthProvider>
+    );
+
+    // While checking, protected content must not be allowed.
+    expect(screen.getByTestId('protected-state')).toHaveTextContent('loading');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('protected-state')).toHaveTextContent('blocked');
+    });
+  });
+
+  it('ignores stale auth-check success that resolves after logout', async () => {
+    const axios = (await import('axios')).default;
+    let resolveMe;
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/api/auth/me')) {
+        return new Promise((resolve) => { resolveMe = resolve; });
+      }
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+    axios.post.mockResolvedValue({});
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    // Still loading (auth check pending)
+    expect(screen.getByTestId('loading')).toHaveTextContent('loading');
+
+    // Logout while check is in flight.
+    screen.getByTestId('logout').click();
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+    });
+
+    // Stale /me response arrives late; must not re-authenticate.
+    resolveMe({ data: { id: 'stale', role: 'admin', wallet_address: '0xstale' } });
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('null');
+    });
   });
 });
