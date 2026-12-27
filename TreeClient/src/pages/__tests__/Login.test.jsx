@@ -6,15 +6,10 @@ import Login from '@/pages/Login';
 
 const mockLogin = vi.fn();
 const mockNavigate = vi.fn();
+let mockAuthState;
 
-// Mock useAuth
 vi.mock('@/hooks/authContext', () => ({
-  useAuth: () => ({
-    user: null,
-    loading: false,
-    login: mockLogin,
-    logout: vi.fn(),
-  }),
+  useAuth: () => mockAuthState,
 }));
 
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -29,6 +24,13 @@ describe('Login Page', () => {
   beforeEach(() => {
     mockLogin.mockReset();
     mockNavigate.mockReset();
+    mockAuthState = {
+      user: null,
+      loading: false,
+      authError: null,
+      login: mockLogin,
+      logout: vi.fn(),
+    };
   });
 
   it('renders the login page', () => {
@@ -46,16 +48,48 @@ describe('Login Page', () => {
         <Login />
       </MemoryRouter>
     );
-    expect(screen.getByText(/connect/i)).toBeInTheDocument();
+    expect(screen.getByText(/connect metamask/i)).toBeInTheDocument();
   });
 
-  it('has EcoChain branding', () => {
+  it('renders login form immediately even while auth check is loading', () => {
+    mockAuthState.loading = true;
     render(
       <MemoryRouter>
         <Login />
       </MemoryRouter>
     );
-    expect(screen.getByText(/eco/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /connect metamask/i })).toBeInTheDocument();
+    expect(screen.queryByText(/loading ecochain/i)).not.toBeInTheDocument();
+  });
+
+  it('redirects authenticated users to dashboard after session verification', async () => {
+    mockAuthState.user = { id: '1', role: 'user' };
+    mockAuthState.loading = false;
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true });
+    });
+  });
+
+  it('shows clear connection error when backend is unavailable', () => {
+    mockAuthState.loading = false;
+    mockAuthState.user = null;
+    mockAuthState.authError = 'timeout';
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/backend server is unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /connect metamask/i })).toBeInTheDocument();
   });
 
   it('invokes login once even on rapid double-click under StrictMode', async () => {
@@ -82,7 +116,7 @@ describe('Login Page', () => {
 
     resolveLogin({ id: '1', role: 'user' });
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/');
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
   });
 

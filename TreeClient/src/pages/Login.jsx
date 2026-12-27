@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ShieldCheck, Wallet, Loader2, ArrowRight, TreePine } from "lucide-react";
 import { useAuth } from "../hooks/authContext";
@@ -31,11 +31,18 @@ function getLoginErrorMessage(err) {
 }
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, user, loading, authError } = useAuth();
   const navigate = useNavigate();
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState("");
   const connectingRef = useRef(false);
+
+  useEffect(() => {
+    // After session verification completes, send authenticated users to dashboard.
+    if (!loading && user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [loading, user, navigate]);
 
   const handleConnect = async () => {
     if (connectingRef.current) return;
@@ -44,7 +51,7 @@ export default function Login() {
     setError("");
     try {
       await login();
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       console.error("Login Error:", err.response?.data?.code || err.message);
       setError(getLoginErrorMessage(err));
@@ -53,6 +60,8 @@ export default function Login() {
       setIsConnecting(false);
     }
   };
+
+  const backendUnavailable = !loading && !user && (authError === 'timeout' || authError === 'unavailable');
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-eco-deep text-white overflow-hidden relative">
@@ -90,6 +99,16 @@ export default function Login() {
               </>
             )}
           </Button>
+
+          {backendUnavailable && !error && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="p-4 bg-amber-50 border border-amber-300/60 rounded-xl text-amber-800 text-sm text-center"
+            >
+              Backend server is unavailable right now. You can still try connecting, or retry in a moment.
+            </motion.div>
+          )}
 
           {error && (
             <motion.div

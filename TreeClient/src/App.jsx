@@ -35,8 +35,8 @@ const queryClient = new QueryClient({
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="h-screen flex items-center justify-center bg-eco-deep text-white text-sm font-black tracking-widest uppercase animate-pulse">Loading EcoChain...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading) return <div className="h-screen flex items-center justify-center bg-eco-deep text-white text-sm font-black tracking-widest uppercase animate-pulse">Checking session...</div>;
+  if (!user) return <Navigate to="/" replace />;
   return children ? children : <Outlet />;
 };
 
@@ -44,7 +44,7 @@ const ProtectedRoute = ({ children }) => {
 const RoleRoute = ({ children, allowedRoles }) => {
   const { user, loading } = useAuth();
   if (loading) return <div className="h-screen flex items-center justify-center bg-eco-bg text-sm text-eco-muted animate-pulse">Authenticating...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/" replace />;
   if (!allowedRoles.includes(user.role)) return <Navigate to="/dashboard" replace />;
   return children;
 };
@@ -55,11 +55,13 @@ function App() {
       <AuthProvider>
         <Router>
           <Routes>
-            {/* Public routes — no session required. */}
-            <Route path="/" element={
+            {/* Entry: show login immediately for unauthenticated visitors. */}
+            <Route path="/" element={<Login />} />
+            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="/about" element={
               <Suspense fallback={
                 <div className="min-h-screen bg-eco-bg flex items-center justify-center">
-                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading EcoChain</div>
+                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading...</div>
                 </div>
               }>
                 <LandingPage />
@@ -68,13 +70,12 @@ function App() {
             <Route path="/explore" element={
               <Suspense fallback={
                 <div className="min-h-screen bg-eco-bg flex items-center justify-center">
-                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading EcoChain</div>
+                  <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">Loading...</div>
                 </div>
               }>
                 <ExplorePage />
               </Suspense>
             } />
-            <Route path="/login" element={<Login />} />
 
             {/* Protected routes — require an authenticated session. Layout
               (with the sidebar) wraps all of them. */}

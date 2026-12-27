@@ -17,6 +17,7 @@ const isTimeoutError = (error) =>
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null); // null | 'timeout' | 'unauthorized' | 'unavailable'
   const loginInFlightRef = useRef(null);
   const authRequestIdRef = useRef(0);
 
@@ -81,6 +82,7 @@ export const AuthProvider = ({ children }) => {
         // Invalidate any in-flight initial auth check so it cannot override this login.
         authRequestIdRef.current += 1;
         setUser(data.user || null);
+        setAuthError(null);
         setLoading(false);
         return data.user;
       } catch (error) {
@@ -104,6 +106,7 @@ export const AuthProvider = ({ children }) => {
       // Best effort: clear local state even if the backend is unreachable.
     }
     setUser(null);
+    setAuthError(null);
     setLoading(false);
   }, []);
 
@@ -116,16 +119,19 @@ export const AuthProvider = ({ children }) => {
       // Ignore stale response if a newer auth transition happened.
       if (requestId !== authRequestIdRef.current) return;
       setUser(data || null);
+      setAuthError(null);
     } catch (error) {
       if (requestId !== authRequestIdRef.current) return;
       // Keep user null on any failure (401, timeout, network, 5xx).
       // This never grants protected access and allows public pages to render.
       setUser(null);
       if (isTimeoutError(error)) {
+        setAuthError('timeout');
         console.warn('Auth check timed out; backend may be unavailable.');
       } else if (error?.response?.status === 401) {
-        // Confirmed unauthenticated response from backend.
+        setAuthError('unauthorized');
       } else {
+        setAuthError('unavailable');
         console.warn('Auth check failed; treating as unauthenticated.', error?.message || error);
       }
     } finally {
@@ -140,7 +146,7 @@ export const AuthProvider = ({ children }) => {
   }, [checkAuth]);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, authError }}>
       {children}
     </AuthContext.Provider>
   );

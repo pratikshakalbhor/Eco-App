@@ -211,15 +211,7 @@ export default function LandingPage() {
     return '—';
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-eco-bg flex items-center justify-center">
-        <div className="text-eco-deep font-semibold tracking-widest uppercase text-sm">
-          Loading EcoChain
-        </div>
-      </div>
-    );
-  }
+  // Render immediately; redirect happens once auth state is confirmed.
 
   return (
     <div className="min-h-screen bg-eco-bg text-eco-ink selection:bg-eco-lime/30">
