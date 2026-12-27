@@ -79,9 +79,9 @@ test.describe('EcoChain E2E Smoke Suite', () => {
     expect(failedRequests).toEqual([]);
   });
 
-  test('(2) unauthenticated /dashboard redirects to /login', async ({ page }) => {
+  test('(2) unauthenticated /dashboard redirects to / and shows Connect MetaMask', async ({ page }) => {
     await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
   });
 
@@ -117,28 +117,30 @@ test.describe('EcoChain E2E Smoke Suite', () => {
     await expect(page.getByText("Please provide the tree's location so it can be verified.")).toBeVisible();
   });
 
-  test('(5) logout clears the session', async ({ page }) => {
+  test('(5) logout clears the session and protected routes redirect to /', async ({ page }) => {
     await loginWithMockWallet(page);
 
     await page.getByLabel('Logout').click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
 
-    // Revisiting a protected route after logout must redirect back to /login.
+    // Revisiting a protected route after logout must redirect back to /.
     await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
   });
 
   // ── Phase 1: landing page tests ──────────────────────────────────────
 
-  // CHANGED: "/" is now the public landing page (logged-in users are
-  // redirected to /dashboard). It no longer redirects to /login.
+  // CHANGED: "/about" is the public landing page (kept separate from the
+  // direct-login entry at "/"). It no longer lives at "/".
   // UPDATED: attaches error tracking after the initial /api/auth/me probe
   // settles to avoid flagging the expected unauthenticated 401.
-  test('(6) landing page loads and shows both call-to-action buttons', async ({ page }) => {
-    await page.goto('/?nopreload', { waitUntil: 'domcontentloaded' });
+  test('(6) landing page loads at /about and shows both call-to-action buttons', async ({ page }) => {
+    await page.goto('/about?nopreload', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
     const errors = trackErrors(page);
-    await expect(page).toHaveURL(/\/\?nopreload$/);
+    await expect(page).toHaveURL(/\/about\?nopreload$/);
     await expect(page.getByRole('button', { name: /Explore the map/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Launch app/i })).toBeVisible();
 
@@ -163,11 +165,11 @@ test.describe('EcoChain E2E Smoke Suite', () => {
 
   // NEW: ?nopreload skips the preloader so the landing content is visible
   // immediately (no deep-green curtain covering the page).
-  test('(8) preloader is skipped with ?nopreload', async ({ page }) => {
-    await page.goto('/?nopreload', { waitUntil: 'domcontentloaded' });
+  test('(8) preloader is skipped with ?nopreload on /about', async ({ page }) => {
+    await page.goto('/about?nopreload', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
     const errors = trackErrors(page);
-    await expect(page).toHaveURL(/\/\?nopreload$/);
+    await expect(page).toHaveURL(/\/about\?nopreload$/);
     // If the preloader were active, its full-screen deep-green overlay would
     // obscure the buttons below it.
     await expect(page.getByRole('button', { name: /Launch app/i })).toBeVisible();
@@ -175,5 +177,44 @@ test.describe('EcoChain E2E Smoke Suite', () => {
     expect(errors.consoleErrors).toEqual([]);
     expect(errors.pageErrors).toEqual([]);
     expect(errors.failedRequests).toEqual([]);
+  });
+
+  test('(9) root / displays the MetaMask login directly', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle');
+    const errors = trackErrors(page);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
+    await expect(page.getByText(/EcoChain/i)).toBeVisible();
+
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.failedRequests).toEqual([]);
+  });
+
+  test('(10) /login redirects to /', async ({ page }) => {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
+  });
+
+  test('(11) login UI remains visible while the initial auth request is pending', async ({ page }) => {
+    await page.route('**/api/auth/me', async (route) => {
+      // Hold the initial auth check so we can assert the login UI is already visible.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Authentication required' }),
+      });
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
+    await expect(page.getByText(/Loading EcoChain/i)).toHaveCount(0);
+
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
   });
 });
