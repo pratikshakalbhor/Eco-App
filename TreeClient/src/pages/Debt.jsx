@@ -134,7 +134,7 @@ export default function Debt() {
             ))}
           </AnimatePresence>
           {filteredDebts.length === 0 && !debtsLoading && (
-            <div className="py-24 text-center bg-white rounded-3xl border border-dashed border-eco-border shadow-sm">
+            <div className="py-24 text-center bg-eco-bg rounded-3xl border border-dashed border-eco-border shadow-sm">
                {activeTab === 'active' ? (
                  <>
                    <CheckCircle2 className="w-16 h-16 text-eco-link/40 mx-auto mb-4" />
@@ -162,14 +162,14 @@ export default function Debt() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white border border-eco-border w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+              className="bg-eco-bg border border-eco-border w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             >
               <div className="p-10 border-b border-eco-border flex justify-between items-center bg-eco-tint">
                 <div>
                   <h3 className="text-2xl font-black text-eco-ink tracking-tight">Link Replacement Tree</h3>
                   <p className="text-xs font-bold text-eco-muted uppercase tracking-widest mt-1">Choose one of your verified trees</p>
                 </div>
-                <button onClick={() => setIsLinking(null)} className="w-12 h-12 rounded-2xl bg-white border border-eco-border flex items-center justify-center hover:bg-eco-bg transition-colors">
+                <button onClick={() => setIsLinking(null)} className="w-12 h-12 rounded-2xl bg-eco-bg border border-eco-border flex items-center justify-center hover:bg-eco-bg transition-colors">
                   <Plus className="w-6 h-6 rotate-45 text-eco-muted" />
                 </button>
               </div>
@@ -198,7 +198,7 @@ export default function Debt() {
                         ownerWallet: tree.owner_wallet
                       })}
                       disabled={linkTreeMutation.isLoading}
-                      className="flex items-center justify-between p-6 bg-white border border-eco-border rounded-3xl hover:border-eco-deep hover:shadow-lg transition-all text-left group"
+                      className="flex items-center justify-between p-6 bg-eco-bg border border-eco-border rounded-3xl hover:border-eco-deep hover:shadow-lg transition-all text-left group"
                     >
                       <div className="flex items-center gap-4">
                         <img src={cleanImageUrl(tree.image_url)} className="w-14 h-14 rounded-2xl object-cover" />
@@ -239,7 +239,7 @@ const DebtCard = ({ debt, onLink, onPlant, onViewCert, delay }) => {
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay }}
-      className={`bg-white rounded-[3rem] border border-eco-border shadow-sm overflow-hidden group hover:shadow-xl transition-all ${isCleared ? 'opacity-85' : ''}`}
+      className={`bg-eco-bg rounded-[3rem] border border-eco-border shadow-sm overflow-hidden group hover:shadow-xl transition-all ${isCleared ? 'opacity-85' : ''}`}
     >
       <div className={`h-2 w-full ${isCleared ? 'bg-eco-link' : 'bg-eco-danger'}`} />
       

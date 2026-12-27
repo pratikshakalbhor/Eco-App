@@ -46,7 +46,7 @@ export default function Certificate() {
         <motion.div 
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[4rem] shadow-2xl border border-eco-border overflow-hidden relative"
+          className="bg-eco-bg rounded-[4rem] shadow-2xl border border-eco-border overflow-hidden relative"
         >
           {/* Decorative Corner */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-eco-tint rounded-bl-[10rem] -z-0" />

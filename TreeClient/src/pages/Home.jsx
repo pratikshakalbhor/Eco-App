@@ -115,7 +115,7 @@ export default function Home() {
             const Icon = stat.icon;
             return (
               <motion.div key={index} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
-                <Card className="bg-white border-eco-border shadow-lg">
+                <Card className="bg-eco-bg border-eco-border shadow-lg">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-2">
                       <Icon className={`w-8 h-8 ${stat.color}`} />
@@ -146,7 +146,7 @@ export default function Home() {
             const Icon = feature.icon;
             return (
               <motion.div key={index} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
-                <Card className="h-full bg-white border-eco-border hover:shadow-xl transition-shadow">
+                <Card className="h-full bg-eco-bg border-eco-border hover:shadow-xl transition-shadow">
                   <CardContent className="p-6">
                     <div className={`w-12 h-12 rounded-lg ${feature.color} flex items-center justify-center mb-4`}>
                       <Icon className="w-6 h-6" />

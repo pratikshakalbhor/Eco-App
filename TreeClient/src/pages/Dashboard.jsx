@@ -113,7 +113,7 @@ export default function EcoChainDashboard() {
                   <button
                     key={step}
                     onClick={() => navigate(path)}
-                    className="group bg-white rounded-2xl p-5 border border-eco-border shadow-sm hover:shadow-md hover:border-eco-link/40 transition text-left"
+                    className="group bg-eco-bg rounded-2xl p-5 border border-eco-border shadow-sm hover:shadow-md hover:border-eco-link/40 transition text-left"
                   >
                     <div className="flex items-center gap-2 mb-3">
                       <span className="w-7 h-7 rounded-full bg-eco-lime text-eco-deep font-bold text-xs flex items-center justify-center">
@@ -160,7 +160,7 @@ export default function EcoChainDashboard() {
               </div>
 
               {myTrees.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-eco-border shadow-sm p-10 text-center">
+                <div className="bg-eco-bg rounded-2xl border border-eco-border shadow-sm p-10 text-center">
                   <div className="w-16 h-16 bg-eco-tint rounded-full flex items-center justify-center mx-auto mb-4">
                     <TreePine className="w-8 h-8 text-eco-deep" />
                   </div>
@@ -203,7 +203,7 @@ const MetricCard = ({ title, value, icon: Icon, accent = 'emerald', decimals = 0
     slate: 'bg-eco-tint text-eco-muted',
   };
   return (
-    <div className="bg-white rounded-2xl p-5 border border-eco-border shadow-sm">
+    <div className="bg-eco-bg rounded-2xl p-5 border border-eco-border shadow-sm">
       <div className={`w-9 h-9 rounded-xl ${accents[accent]} flex items-center justify-center mb-3`}>
         <Icon className="w-5 h-5" />
       </div>
@@ -226,7 +226,7 @@ const TreePreviewCard = ({ tree, onClick }) => {
   return (
     <button
       onClick={onClick}
-      className="group bg-white rounded-2xl overflow-hidden border border-eco-border shadow-sm hover:shadow-md transition text-left"
+      className="group bg-eco-bg rounded-2xl overflow-hidden border border-eco-border shadow-sm hover:shadow-md transition text-left"
     >
       <div className="h-36 overflow-hidden">
         <img src={cleanImageUrl(tree.image_url)} alt={tree.species} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />

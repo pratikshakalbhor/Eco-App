@@ -10,7 +10,7 @@ export default function TransactionRow({ tx, wallet, delay }) {
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay }}
-      className="flex flex-col md:flex-row md:items-center justify-between p-6 bg-white border border-eco-border rounded-3xl hover:border-eco-link/40 hover:shadow-lg transition-all group"
+      className="flex flex-col md:flex-row md:items-center justify-between p-6 bg-eco-bg border border-eco-border rounded-3xl hover:border-eco-link/40 hover:shadow-lg transition-all group"
     >
       <div className="flex items-center gap-6">
         <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${isBuyer ? 'bg-eco-tint text-eco-deep border border-eco-border' : 'bg-eco-deep text-eco-lime'}`}>

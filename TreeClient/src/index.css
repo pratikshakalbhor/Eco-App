@@ -3,39 +3,41 @@
 @import "tailwindcss";
 
 :root {
-  --eco-deep: #013C23;
-  --eco-deep-hover: #0B5A3A;
-  --eco-bg: #F7F9F7;
-  --eco-lime: #92FF5F;
-  --eco-ink: #0B1F17;
-  --eco-muted: #4A6358;
-  --eco-link: #1F7A3A;
+  --eco-deep: #003D29;
+  --eco-deep-hover: #176B46;
+  --eco-bg: #F4F8F2;
+  --eco-lime: #96F65C;
+  --eco-ink: #092F21;
+  --eco-muted: #526B5D;
+  --eco-link: #176B46;
   --eco-danger: #E5484D;
   --eco-danger-text: #C6282E;
   --eco-warn: #F59E0B;
   --eco-warn-text: #92400E;
-  --eco-border: #DDE6E0;
-  --eco-tint: #EAF3EC;
+  --eco-border: #C3D6C8;
+  --eco-tint: #DCE9DF;
   --eco-mint: #CFE8D5;
   --eco-mint-muted: #9CCBAE;
+  --eco-surface: #F4F8F2;
 }
 
 @theme {
-  --color-eco-deep: #013C23;
-  --color-eco-deep-hover: #0B5A3A;
-  --color-eco-bg: #F7F9F7;
-  --color-eco-lime: #92FF5F;
-  --color-eco-ink: #0B1F17;
-  --color-eco-muted: #4A6358;
-  --color-eco-link: #1F7A3A;
+  --color-eco-deep: #003D29;
+  --color-eco-deep-hover: #176B46;
+  --color-eco-bg: #F4F8F2;
+  --color-eco-lime: #96F65C;
+  --color-eco-ink: #092F21;
+  --color-eco-muted: #526B5D;
+  --color-eco-link: #176B46;
   --color-eco-danger: #E5484D;
   --color-eco-danger-text: #C6282E;
   --color-eco-warn: #F59E0B;
   --color-eco-warn-text: #92400E;
-  --color-eco-border: #DDE6E0;
-  --color-eco-tint: #EAF3EC;
+  --color-eco-border: #C3D6C8;
+  --color-eco-tint: #DCE9DF;
   --color-eco-mint: #CFE8D5;
   --color-eco-mint-muted: #9CCBAE;
+  --color-eco-surface: #F4F8F2;
 }
 
 * {
@@ -63,7 +65,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C3D2C8;
+  background: #AFC6B8;
   border-radius: 10px;
 }
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import API_URL from "../utils/config.js";
 import axios from 'axios';
-import { connectWallet, signMessage } from '../utils/web3Service';
+import { connectWallet, signMessage, getSelectedAccount, onAccountsChanged } from '../utils/web3Service';
 import { AuthContext } from './authContext';
 
 // The session lives in an httpOnly cookie set by the backend. JavaScript
@@ -53,6 +53,14 @@ export const AuthProvider = ({ children }) => {
     }
 
     const pendingLogin = (async () => {
+      let expectedAddress = null;
+      let accountChanged = false;
+      const unsubscribe = onAccountsChanged((accounts) => {
+        const next = accounts?.[0]?.toLowerCase() || null;
+        if (expectedAddress && next !== expectedAddress) {
+          accountChanged = true;
+        }
+      });
       try {
         // 1. Connect Wallet
         const wallet = await connectWallet();
@@ -61,21 +69,38 @@ export const AuthProvider = ({ children }) => {
         }
 
         // Normalise address to lowercase — must match backend storage
-        const address = wallet.address.toLowerCase();
+        expectedAddress = wallet.address.toLowerCase();
+
+        // Abort if account changed during connection/permission flow.
+        const current = await getSelectedAccount();
+        if (accountChanged || (current && current !== expectedAddress)) {
+          throw new Error("Wallet account changed during login. Please reconnect with the intended account.");
+        }
 
         // 2. Get Nonce from Backend
         const { data: { nonce } } = await axios.get(
-          `${API_URL}/api/auth/nonce?address=${address}`
+          `${API_URL}/api/auth/nonce?address=${expectedAddress}`
         );
 
+        if (accountChanged) {
+          throw new Error("Wallet account changed during login. Please reconnect with the intended account.");
+        }
+
         // 3. Sign the SIWE message — ethers.js signMessage() applies the EIP-191 prefix
-        const message = buildSiweMessage(address, nonce);
-        const signature = await signMessage(message);
+        const message = buildSiweMessage(expectedAddress, nonce);
+        const selectedBeforeSign = await getSelectedAccount();
+        if (accountChanged || (selectedBeforeSign && selectedBeforeSign !== expectedAddress)) {
+          throw new Error("Wallet account changed before signing. Please reconnect with the intended account.");
+        }
+        const signature = await signMessage(message, expectedAddress);
+        if (accountChanged) {
+          throw new Error("Wallet account changed during login. Please reconnect with the intended account.");
+        }
 
         // 4. Verify on Backend — the session JWT comes back as an httpOnly cookie,
         // never in the response body and never in localStorage.
         const { data } = await axios.post(`${API_URL}/api/auth/verify`, {
-          address,
+          address: expectedAddress,
           signature,
           message,
         });
@@ -89,6 +114,7 @@ export const AuthProvider = ({ children }) => {
         console.error("Login failed", error.message);
         throw error;
       } finally {
+        unsubscribe?.();
         loginInFlightRef.current = null;
       }
     })();

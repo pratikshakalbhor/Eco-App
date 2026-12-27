@@ -120,7 +120,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* ── Sub Navigation Tabs ───────────────────────────── */}
-        <div className="flex items-center gap-2 bg-white border border-eco-border p-1.5 rounded-2xl w-fit shadow-sm">
+        <div className="flex items-center gap-2 bg-eco-bg border border-eco-border p-1.5 rounded-2xl w-fit shadow-sm">
           {[
             { id: 'overview', label: 'Ecosystem KPIs', icon: Shield },
             { id: 'users', label: 'Role & User Registry', icon: Users },
@@ -166,7 +166,7 @@ export default function AdminDashboard() {
               <div className="grid lg:grid-cols-3 gap-6">
                 
                 {/* Visual Status Breakdown */}
-                <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-6">
+                <div className="bg-eco-bg rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-6">
                   <h3 className="text-sm font-black text-eco-ink uppercase tracking-wider mb-2">Ecosystem Health</h3>
                   
                   <ProgressBarLabel label="Verified & Protected" value={stats?.verified_trees || 0} total={stats?.total_trees || 1} color="bg-eco-link" />
@@ -176,7 +176,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Audit & Queues Alerts */}
-                <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-5">
+                <div className="bg-eco-bg rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-5">
                   <h3 className="text-sm font-black text-eco-ink uppercase tracking-wider mb-2">Pending Audits</h3>
                   
                   <QueueRow label="Tree Verification Queue" count={stats?.pending_trees || 0} desc="Requires manual verification & carbon score assignment." alert={stats?.pending_trees > 0} link="/verification" />
@@ -184,7 +184,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Accountability Liabilities */}
-                <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-6">
+                <div className="bg-eco-bg rounded-[2.5rem] p-8 shadow-sm border border-eco-border space-y-6">
                   <h3 className="text-sm font-black text-eco-ink uppercase tracking-wider mb-2">Compensation Outstanding</h3>
                   
                   <div className="grid grid-cols-2 gap-4">
@@ -216,7 +216,7 @@ export default function AdminDashboard() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-white rounded-[2.5rem] shadow-sm border border-eco-border overflow-hidden"
+              className="bg-eco-bg rounded-[2.5rem] shadow-sm border border-eco-border overflow-hidden"
             >
               {/* Search Bar */}
               <div className="p-8 border-b border-eco-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -310,7 +310,7 @@ export default function AdminDashboard() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-white rounded-[2.5rem] p-8 border border-eco-border shadow-sm space-y-6"
+              className="bg-eco-bg rounded-[2.5rem] p-8 border border-eco-border shadow-sm space-y-6"
             >
               <div>
                 <h3 className="font-black text-eco-ink text-lg">Ecosystem Operations Stream</h3>
@@ -334,7 +334,7 @@ export default function AdminDashboard() {
                         <div className="flex-1 bg-eco-bg border border-eco-border p-4 rounded-xl">
                           <div className="flex justify-between items-start gap-4">
                             <div>
-                              <span className="inline-block px-2.5 py-0.5 bg-white border border-eco-border rounded-full text-[9px] font-black uppercase text-eco-link tracking-wider mb-1">
+                              <span className="inline-block px-2.5 py-0.5 bg-eco-bg border border-eco-border rounded-full text-[9px] font-black uppercase text-eco-link tracking-wider mb-1">
                                 {event.event_type}
                               </span>
                               <p className="text-sm font-bold text-eco-ink">{event.description}</p>
@@ -371,7 +371,7 @@ const AdminStatCard = ({ title, value, subtitle, icon: Icon, color = 'emerald', 
   };
 
   return (
-    <div className="bg-white rounded-3xl p-6 border border-eco-border shadow-sm relative overflow-hidden">
+    <div className="bg-eco-bg rounded-3xl p-6 border border-eco-border shadow-sm relative overflow-hidden">
       <div className="absolute top-0 right-0 p-6 opacity-5 text-eco-deep"><Icon className="w-24 h-24" /></div>
       <div className="relative flex items-center gap-4">
         <div className={`p-3 rounded-2xl ${colors[color] || colors.emerald}`}>

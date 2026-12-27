@@ -144,7 +144,7 @@ export default function CarbonCredits() {
         </div>
 
         {/* How it works */}
-        <div className="bg-white rounded-3xl p-8 border border-eco-border shadow-sm">
+        <div className="bg-eco-bg rounded-3xl p-8 border border-eco-border shadow-sm">
           <h2 className="text-lg font-bold text-eco-ink mb-6">How carbon credits work</h2>
           <div className="grid md:grid-cols-3 gap-6">
             {HOW_IT_WORKS.map((step, i) => (
@@ -190,7 +190,7 @@ export default function CarbonCredits() {
         </div>
 
         {/* Burn / offset section */}
-        <div className="bg-white rounded-3xl border border-eco-border shadow-sm">
+        <div className="bg-eco-bg rounded-3xl border border-eco-border shadow-sm">
           <button onClick={() => setShowBurn(!showBurn)}
             className="w-full flex items-center justify-between p-5 text-left">
             <span className="flex items-center gap-2 text-sm font-semibold text-eco-ink">
@@ -205,7 +205,7 @@ export default function CarbonCredits() {
         </div>
 
         {/* Ledger history */}
-        <div className="bg-white rounded-3xl p-8 border border-eco-border shadow-sm">
+        <div className="bg-eco-bg rounded-3xl p-8 border border-eco-border shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-lg font-bold text-eco-ink">Your Credit Activity</h2>
@@ -268,7 +268,7 @@ export default function CarbonCredits() {
         </div>
 
         {/* On-chain / technical details collapsed */}
-        <div className="bg-white rounded-3xl border border-eco-border shadow-sm">
+        <div className="bg-eco-bg rounded-3xl border border-eco-border shadow-sm">
           <button onClick={() => setShowOnChain(!showOnChain)}
             className="w-full flex items-center justify-between p-5 text-left">
             <span className="flex items-center gap-2 text-sm font-medium text-eco-ink">
@@ -392,7 +392,7 @@ function BurnForm({ onDone }) {
 }
 
 const MetricCard = ({ icon: Icon, label, value, sub, tone = 'emerald', center = false }) => (
-  <div className={`bg-white rounded-2xl p-5 border border-eco-border shadow-sm ${center ? 'text-center' : ''}`}>
+  <div className={`bg-eco-bg rounded-2xl p-5 border border-eco-border shadow-sm ${center ? 'text-center' : ''}`}>
     <div className={`inline-flex w-9 h-9 rounded-xl items-center justify-center mb-3 ${tone === 'green' ? 'bg-eco-lime/40 text-eco-deep' : tone === 'sky' ? 'bg-eco-deep text-eco-lime' : tone === 'teal' ? 'bg-eco-tint text-eco-link' : 'bg-eco-tint text-eco-deep'}`}>
       <Icon className="w-4 h-4" />
     </div>

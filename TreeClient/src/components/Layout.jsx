@@ -28,15 +28,15 @@ const Layout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Navbar */}
-        <header className="bg-white border-b border-eco-border flex items-center justify-between px-4 lg:px-6 h-16 shrink-0 z-20">
+        <header className="bg-eco-bg border-b border-eco-border flex items-center justify-between px-4 lg:px-6 h-16 shrink-0 z-20 shadow-sm">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-lg hover:bg-eco-tint lg:hidden"
+              className="p-2 rounded-xl hover:bg-eco-tint transition-colors duration-200 lg:hidden"
             >
               <Menu className="w-6 h-6 text-eco-ink" />
             </button>
-            <h1 className="text-xl font-bold text-eco-deep hidden sm:block">EcoChain</h1>
+            <h1 className="text-xl font-bold text-eco-deep hidden sm:block tracking-tight">EcoChain</h1>
           </div>
           <Navbar />
         </header>

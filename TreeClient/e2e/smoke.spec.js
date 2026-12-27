@@ -185,7 +185,7 @@ test.describe('EcoChain E2E Smoke Suite', () => {
     const errors = trackErrors(page);
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('button', { name: /Connect MetaMask/i })).toBeVisible();
-    await expect(page.getByText(/EcoChain/i)).toBeVisible();
+    await expect(page.getByText(/EcoChain/i).first()).toBeVisible();
 
     expect(errors.consoleErrors).toEqual([]);
     expect(errors.pageErrors).toEqual([]);

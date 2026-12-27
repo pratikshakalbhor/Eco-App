@@ -11,7 +11,7 @@ export default function ListingCard({ listing, onBuy, isOwnListing }) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`bg-white rounded-[2.5rem] p-8 border border-eco-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden ${isOwnListing ? 'ring-2 ring-eco-lime' : ''}`}
+      className={`bg-eco-bg rounded-[2.5rem] p-8 border border-eco-border shadow-sm hover:shadow-xl transition-all group relative overflow-hidden ${isOwnListing ? 'ring-2 ring-eco-lime' : ''}`}
     >
       {isOwnListing && (
         <div className="absolute top-0 right-0 bg-eco-lime text-eco-deep px-6 py-1.5 rounded-bl-3xl text-[9px] font-black uppercase tracking-widest">

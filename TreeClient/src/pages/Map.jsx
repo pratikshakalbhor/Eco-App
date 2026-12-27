@@ -127,7 +127,7 @@ const MapPage = () => {
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[2rem] p-6 shadow-2xl pointer-events-auto border border-eco-border"
+          className="bg-eco-bg rounded-[2rem] p-6 shadow-2xl pointer-events-auto border border-eco-border"
         >
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -146,7 +146,7 @@ const MapPage = () => {
                         onClick={() => setMapType(type)}
                         className={`p-2 rounded-lg transition-all ${mapType === type ? 'bg-eco-deep shadow-sm text-eco-lime' : 'text-eco-muted hover:text-eco-ink'}`}
                     >
-                        {type === 'satellite' ? <Layers className="w-4 h-4" /> : type === 'dark' ? <div className="w-4 h-4 bg-eco-ink rounded-full" /> : <div className="w-4 h-4 bg-white border border-eco-border rounded-full" />}
+                        {type === 'satellite' ? <Layers className="w-4 h-4" /> : type === 'dark' ? <div className="w-4 h-4 bg-eco-ink rounded-full" /> : <div className="w-4 h-4 bg-eco-bg border border-eco-border rounded-full" />}
                     </button>
                 ))}
             </div>
@@ -170,7 +170,7 @@ const MapPage = () => {
                         key={f}
                         onClick={() => setFilter(f)}
                         className={`px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                            filter === f ? 'bg-eco-deep text-eco-lime shadow-sm' : 'bg-white border border-eco-border text-eco-muted hover:border-eco-deep/40 hover:text-eco-ink'
+                            filter === f ? 'bg-eco-deep text-eco-lime shadow-sm' : 'bg-eco-bg border border-eco-border text-eco-muted hover:border-eco-deep/40 hover:text-eco-ink'
                         }`}
                     >
                         {f}

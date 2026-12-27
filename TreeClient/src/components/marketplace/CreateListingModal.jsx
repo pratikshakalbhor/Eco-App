@@ -77,7 +77,7 @@ export default function CreateListingModal({ onClose, onSuccess }) {
       <motion.div 
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white border border-eco-border w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden relative"
+        className="bg-eco-bg border border-eco-border w-full max-w-2xl rounded-[3rem] shadow-2xl overflow-hidden relative"
       >
         <button 
           onClick={onClose}
@@ -122,7 +122,7 @@ export default function CreateListingModal({ onClose, onSuccess }) {
                                         className={`flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${selectedTree?.id === tree.id ? 'border-eco-deep bg-eco-tint' : 'border-eco-border bg-eco-bg hover:border-eco-link/40'}`}
                                     >
                                         <div className="flex items-center gap-3 text-left">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-eco-link border border-eco-border">
+                                            <div className="w-10 h-10 bg-eco-bg rounded-xl flex items-center justify-center text-eco-link border border-eco-border">
                                                 <TreePine className="w-5 h-5" />
                                             </div>
                                             <div>

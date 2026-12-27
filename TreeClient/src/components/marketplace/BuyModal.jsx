@@ -93,7 +93,7 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
       <motion.div 
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white border border-eco-border w-full max-w-xl rounded-[3rem] shadow-2xl overflow-hidden relative"
+        className="bg-eco-bg border border-eco-border w-full max-w-xl rounded-[3rem] shadow-2xl overflow-hidden relative"
       >
         <button 
           onClick={onClose}
@@ -136,7 +136,7 @@ export default function BuyModal({ listing, onClose, onSuccess }) {
                                     value={amount}
                                     onChange={(e) => setAmount(e.target.value)}
                                     placeholder="0.000"
-                                    className="w-full h-20 px-8 bg-eco-tint rounded-3xl border-2 border-eco-border focus:border-eco-deep focus:bg-white text-3xl font-black text-eco-ink tabular-nums transition-all outline-none"
+                                    className="w-full h-20 px-8 bg-eco-tint rounded-3xl border-2 border-eco-border focus:border-eco-deep focus:bg-eco-bg text-3xl font-black text-eco-ink tabular-nums transition-all outline-none"
                                 />
                                 <div className="absolute right-8 top-1/2 -translate-y-1/2 text-eco-muted font-black uppercase text-xs tracking-widest">ECO</div>
                             </div>

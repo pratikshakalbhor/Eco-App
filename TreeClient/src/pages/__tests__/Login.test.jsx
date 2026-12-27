@@ -39,7 +39,7 @@ describe('Login Page', () => {
         <Login />
       </MemoryRouter>
     );
-    expect(screen.getByText(/ecochain/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/ecochain/i).length).toBeGreaterThan(0);
   });
 
   it('shows MetaMask connect button', () => {

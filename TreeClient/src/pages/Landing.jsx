@@ -386,7 +386,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
               onClick={() => navigate('/explore')}
-              className="flex items-center justify-center gap-2 px-8 py-4 bg-white border border-eco-deep text-eco-deep font-black rounded-3xl uppercase tracking-widest text-sm lg:text-base hover:bg-eco-deep-hover transition"
+              className="flex items-center justify-center gap-2 px-8 py-4 bg-eco-bg border border-eco-deep text-eco-deep font-black rounded-3xl uppercase tracking-widest text-sm lg:text-base hover:bg-eco-deep-hover transition"
             >
               Explore the map
             </button>
@@ -404,7 +404,7 @@ export default function LandingPage() {
 }
 
 const StatCard = ({ label, value, icon }) => (
-  <div className="bg-white rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
+  <div className="bg-eco-bg rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
     <div className="flex items-center gap-3 mb-4">
       {icon}
       <span className="text-[10px] font-black text-eco-deep/40 uppercase tracking-widest">
@@ -416,7 +416,7 @@ const StatCard = ({ label, value, icon }) => (
 );
 
 const ContractCard = ({ contract }) => (
-  <div className="bg-white rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
+  <div className="bg-eco-bg rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
     <div className="text-[10px] font-black text-eco-deep/40 uppercase tracking-widest mb-4">
       {contract.label}
     </div>
@@ -435,7 +435,7 @@ const ContractCard = ({ contract }) => (
 );
 
 const PlaceholderCard = ({ label, value, note }) => (
-  <div className="bg-white rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
+  <div className="bg-eco-bg rounded-3xl border border-eco-deep/20 p-6 lg:p-8 shadow-sm">
     <div className="text-[10px] font-black text-eco-deep/40 uppercase tracking-widest mb-4">
       {label}
     </div>

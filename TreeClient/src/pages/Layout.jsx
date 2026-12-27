@@ -43,12 +43,12 @@ const Layout = () => {
       {/* Mobile Toggle Buttons */}
       {sidebarOpen ? (
         <X
-          className="absolute top-3 right-3 p-2 z-50 bg-white border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
+          className="absolute top-3 right-3 p-2 z-50 bg-eco-bg border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
           onClick={() => setSidebarOpen(false)}
         />
       ) : (
         <Menu
-          className="absolute top-3 right-3 p-2 z-50 bg-white border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
+          className="absolute top-3 right-3 p-2 z-50 bg-eco-bg border border-eco-border rounded-md shadow w-10 h-10 text-eco-ink sm:hidden cursor-pointer"
           onClick={() => setSidebarOpen(true)}
         />
       )}

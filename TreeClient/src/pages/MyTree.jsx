@@ -79,7 +79,7 @@ export default function RedesignedMyTrees() {
         </div>
 
         {/* Controls */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-eco-border">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-eco-bg p-4 rounded-2xl shadow-sm border border-eco-border">
           <div className="relative flex-1 max-w-md w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
             <Input
@@ -105,11 +105,11 @@ export default function RedesignedMyTrees() {
         {isLoading ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="bg-white rounded-2xl h-80 animate-pulse border border-eco-border" />
+              <div key={i} className="bg-eco-bg rounded-2xl h-80 animate-pulse border border-eco-border" />
             ))}
           </div>
         ) : filteredTrees.length === 0 ? (
-          <div className="bg-white rounded-3xl p-16 text-center border border-eco-border shadow-sm">
+          <div className="bg-eco-bg rounded-3xl p-16 text-center border border-eco-border shadow-sm">
             <div className="w-20 h-20 bg-eco-tint border border-eco-border rounded-full flex items-center justify-center mx-auto mb-5">
               <TreePine className="w-10 h-10 text-eco-deep" />
             </div>
@@ -143,7 +143,7 @@ export default function RedesignedMyTrees() {
 }
 
 const SummaryStat = ({ label, value, tone }) => (
-  <div className="bg-white rounded-2xl p-4 shadow-sm border border-eco-border">
+  <div className="bg-eco-bg rounded-2xl p-4 shadow-sm border border-eco-border">
     <p className={`text-2xl font-bold tabular-nums ${tone}`}>{value}</p>
     <p className="text-xs text-eco-muted">{label}</p>
   </div>
@@ -154,7 +154,7 @@ const TreeCard = ({ tree, onClick }) => {
   return (
     <button
       onClick={onClick}
-      className="group bg-white rounded-2xl overflow-hidden border border-eco-border shadow-sm hover:shadow-md transition text-left"
+      className="group bg-eco-bg rounded-2xl overflow-hidden border border-eco-border shadow-sm hover:shadow-md transition text-left"
     >
       <div className="relative h-44 overflow-hidden">
         <img src={cleanImageUrl(tree.image_url)} alt={tree.species} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />

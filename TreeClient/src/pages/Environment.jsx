@@ -120,7 +120,7 @@ export default function Environment() {
 
         <div className="grid lg:grid-cols-3 gap-10">
           {/* Chart Section */}
-          <div className="lg:col-span-2 bg-white p-10 rounded-[3rem] shadow-sm border border-eco-border space-y-8">
+          <div className="lg:col-span-2 bg-eco-bg p-10 rounded-[3rem] shadow-sm border border-eco-border space-y-8">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-2xl font-black text-eco-ink tracking-tight">CO₂ Sequestration Balance</h3>
@@ -171,7 +171,7 @@ export default function Environment() {
           </div>
 
           {/* Species Impact Table */}
-          <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-eco-border h-[590px] flex flex-col">
+          <div className="bg-eco-bg p-10 rounded-[3rem] shadow-sm border border-eco-border h-[590px] flex flex-col">
             <h3 className="text-2xl font-black text-eco-ink tracking-tight mb-8">Species Impact</h3>
             <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
               <Table>
@@ -206,7 +206,7 @@ export default function Environment() {
         </div>
 
         {/* Active Debts Overview */}
-        <div className="bg-white p-12 rounded-[4rem] shadow-sm border border-eco-border">
+        <div className="bg-eco-bg p-12 rounded-[4rem] shadow-sm border border-eco-border">
           <div className="flex items-center justify-between mb-12">
             <div>
               <h3 className="text-3xl font-black text-eco-ink tracking-tight">Trees Needing Replantation</h3>
@@ -217,9 +217,9 @@ export default function Environment() {
 
           <div className="grid gap-6">
             {activeDebts?.filter(d => d.status !== 'CLEARED').map((debt) => (
-              <div key={debt.id} className="flex flex-col xl:flex-row xl:items-center justify-between gap-8 p-10 bg-eco-bg rounded-[3rem] border border-eco-border hover:bg-white hover:shadow-xl transition-all group">
+              <div key={debt.id} className="flex flex-col xl:flex-row xl:items-center justify-between gap-8 p-10 bg-eco-bg rounded-[3rem] border border-eco-border hover:bg-eco-bg hover:shadow-xl transition-all group">
                 <div className="flex items-center gap-6">
-                  <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-eco-border">
+                  <div className="w-16 h-16 bg-eco-bg rounded-2xl flex items-center justify-center shadow-sm border border-eco-border">
                     <User className="w-6 h-6 text-eco-muted" />
                   </div>
                   <div>
@@ -234,7 +234,7 @@ export default function Environment() {
                       <span className="text-eco-muted">Restoration Progress</span>
                       <span className="text-eco-ink">{debt.trees_verified} / {debt.trees_needed} Verified</span>
                    </div>
-                   <div className="h-3 bg-white rounded-full border border-eco-border overflow-hidden">
+                   <div className="h-3 bg-eco-bg rounded-full border border-eco-border overflow-hidden">
                       <div 
                         className="h-full bg-eco-link rounded-full transition-all duration-1000" 
                         style={{ width: `${(debt.trees_verified / debt.trees_needed) * 100}%` }}
@@ -246,7 +246,7 @@ export default function Environment() {
                   <Badge className="bg-amber-50 text-eco-warn-text border border-eco-warn/40 uppercase text-[10px] font-black tracking-widest px-6 py-2">
                     {debt.status.replace('_', ' ')}
                   </Badge>
-                  <Button size="icon" className="w-12 h-12 bg-white border border-eco-border text-eco-muted hover:text-eco-deep hover:border-eco-deep rounded-2xl transition-all">
+                  <Button size="icon" className="w-12 h-12 bg-eco-bg border border-eco-border text-eco-muted hover:text-eco-deep hover:border-eco-deep rounded-2xl transition-all">
                     <ChevronRight className="w-6 h-6" />
                   </Button>
                 </div>
@@ -271,7 +271,7 @@ const ENV_STAT_TONES = {
 const StatCard = ({ label, value, icon: Icon, color, unit }) => (
   <motion.div 
     whileHover={{ y: -5 }}
-    className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-eco-border flex flex-col gap-4"
+    className="bg-eco-bg p-8 rounded-[2.5rem] shadow-sm border border-eco-border flex flex-col gap-4"
   >
     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${ENV_STAT_TONES[color] || ENV_STAT_TONES.emerald}`}>
       <Icon className="w-6 h-6" />

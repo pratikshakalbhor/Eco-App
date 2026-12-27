@@ -66,7 +66,7 @@ export function Select({ value, onValueChange, children }) {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-50 mt-1 w-full bg-white border border-eco-border rounded-xl shadow-lg max-h-60 overflow-auto">
+        <div className="absolute z-50 mt-1 w-full bg-eco-bg border border-eco-border rounded-xl shadow-lg max-h-60 overflow-auto">
           {React.Children.map(children, (child) => {
             if (child?.type === SelectContent) {
               return injectOnSelect(child.props.children);
@@ -81,7 +81,7 @@ export function Select({ value, onValueChange, children }) {
 
 export function SelectTrigger({ children, className = "" }) {
   return (
-    <div className={`flex items-center justify-between border border-eco-border rounded-xl px-3 py-2 cursor-pointer bg-white hover:border-eco-link transition-colors ${className}`}>
+    <div className={`flex items-center justify-between border border-eco-border rounded-xl px-3 py-2.5 cursor-pointer bg-eco-bg hover:border-eco-deep-hover transition-colors duration-200 ${className}`}>
       {children}
       <svg className="w-4 h-4 text-eco-muted ml-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

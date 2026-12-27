@@ -149,8 +149,13 @@ export const connectWallet = async () => {
     console.log("Accounts received:", accounts);
 
     const ethersProvider = new ethers.BrowserProvider(provider);
-    const signer = await ethersProvider.getSigner();
-    return { address: accounts[0], signer, provider: ethersProvider };
+    const selectedAddress = accounts[0]?.toLowerCase();
+    const signer = await ethersProvider.getSigner(selectedAddress);
+    const signerAddress = (await signer.getAddress()).toLowerCase();
+    if (selectedAddress && signerAddress !== selectedAddress) {
+      throw new Error("Connected wallet account mismatch. Please try again.");
+    }
+    return { address: selectedAddress, signer, provider: ethersProvider };
   } catch (error) {
     console.error("Wallet connection error:", error);
     if (error.code === 4001) {
@@ -162,13 +167,48 @@ export const connectWallet = async () => {
 
 /**
  * Sign a message using the connected wallet.
+ * Binds signing to the expected address to avoid account-mismatch signatures.
  */
-export const signMessage = async (message) => {
+export const signMessage = async (message, expectedAddress) => {
   const provider = getMetaMaskProvider();
   if (!provider) return null;
   const ethersProvider = new ethers.BrowserProvider(provider);
-  const signer = await ethersProvider.getSigner();
+  const normalizedExpected = expectedAddress?.toLowerCase();
+  const signer = normalizedExpected
+    ? await ethersProvider.getSigner(normalizedExpected)
+    : await ethersProvider.getSigner();
+  const signerAddress = (await signer.getAddress()).toLowerCase();
+  if (normalizedExpected && signerAddress !== normalizedExpected) {
+    throw new Error("Wallet account changed before signing. Please reconnect and try again.");
+  }
   return signer.signMessage(message);
+};
+
+/**
+ * Read the currently selected account (no prompt).
+ */
+export const getSelectedAccount = async () => {
+  const provider = getMetaMaskProvider();
+  if (!provider) return null;
+  try {
+    const accounts = await provider.request({ method: "eth_accounts" });
+    return accounts?.[0]?.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Subscribe to MetaMask account changes. Returns an unsubscribe function.
+ */
+export const onAccountsChanged = (handler) => {
+  const provider = getMetaMaskProvider();
+  if (!provider?.on) return () => {};
+  provider.on("accountsChanged", handler);
+  return () => {
+    if (provider.removeListener) provider.removeListener("accountsChanged", handler);
+    else if (provider.off) provider.off("accountsChanged", handler);
+  };
 };
 
 // ─── Contract Instances ─────────────────────────────────────────────────────

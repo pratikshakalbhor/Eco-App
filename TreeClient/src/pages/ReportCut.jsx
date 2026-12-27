@@ -158,7 +158,7 @@ export default function ReportCut() {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white rounded-[3rem] p-16 text-center max-w-lg w-full shadow-2xl border border-eco-border"
+        className="bg-eco-bg rounded-[3rem] p-16 text-center max-w-lg w-full shadow-2xl border border-eco-border"
       >
         <div className="w-20 h-20 bg-eco-deep rounded-3xl flex items-center justify-center mx-auto mb-8">
           <CheckCircle2 className="w-10 h-10 text-eco-lime" />
@@ -205,7 +205,7 @@ export default function ReportCut() {
 
         {/* Tree Context Card */}
         {tree && (
-          <div className="flex items-center gap-5 bg-white border border-eco-border rounded-3xl p-5 shadow-sm">
+          <div className="flex items-center gap-5 bg-eco-bg border border-eco-border rounded-3xl p-5 shadow-sm">
             <img
               src={cleanImageUrl(tree.image_url)}
               className="w-16 h-16 rounded-2xl object-cover shrink-0"
@@ -244,7 +244,7 @@ export default function ReportCut() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           onSubmit={handleSubmit}
-          className="bg-white rounded-[3rem] p-10 border border-eco-border shadow-sm space-y-8"
+          className="bg-eco-bg rounded-[3rem] p-10 border border-eco-border shadow-sm space-y-8"
         >
           {/* Reason */}
           <div>
@@ -334,7 +334,7 @@ export default function ReportCut() {
                <button 
                   type="button" 
                   onClick={captureLocation}
-                  className="bg-white border border-eco-border px-4 py-2 rounded-xl text-[9px] font-black uppercase text-eco-warn-text hover:border-eco-warn transition-all"
+                  className="bg-eco-bg border border-eco-border px-4 py-2 rounded-xl text-[9px] font-black uppercase text-eco-warn-text hover:border-eco-warn transition-all"
                >
                   Auto-Capture
                </button>

@@ -26,6 +26,8 @@ vi.mock('axios', () => {
 vi.mock('@/utils/web3Service', () => ({
   connectWallet: vi.fn().mockResolvedValue({ address: '0xtest123' }),
   signMessage: vi.fn().mockResolvedValue('0xsignature123'),
+  getSelectedAccount: vi.fn().mockResolvedValue('0xtest123'),
+  onAccountsChanged: vi.fn(() => () => {}),
 }));
 
 function TestComponent() {
@@ -34,7 +36,7 @@ function TestComponent() {
     <div>
       <span data-testid="loading">{auth.loading ? 'loading' : 'done'}</span>
       <span data-testid="user">{auth.user ? auth.user.role : 'null'}</span>
-      <button data-testid="login" onClick={() => auth.login()}>Login</button>
+      <button data-testid="login" onClick={() => auth.login().catch(() => {})}>Login</button>
       <button data-testid="logout" onClick={() => auth.logout()}>Logout</button>
     </div>
   );
@@ -50,9 +52,11 @@ function ProtectedLike() {
 describe('useAuth Hook', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
-    const { connectWallet, signMessage } = await import('@/utils/web3Service');
+    const { connectWallet, signMessage, getSelectedAccount, onAccountsChanged } = await import('@/utils/web3Service');
     connectWallet.mockResolvedValue({ address: '0xtest123' });
     signMessage.mockResolvedValue('0xsignature123');
+    getSelectedAccount.mockResolvedValue('0xtest123');
+    onAccountsChanged.mockImplementation(() => () => {});
   });
 
   it('provides auth context', async () => {
@@ -150,7 +154,7 @@ describe('useAuth Hook', () => {
 
   it('sends only one nonce request on click under StrictMode and when login is triggered concurrently', async () => {
     const axios = (await import('axios')).default;
-    const { connectWallet } = await import('@/utils/web3Service');
+    const { connectWallet, getSelectedAccount } = await import('@/utils/web3Service');
 
     let resolveWallet;
     connectWallet.mockImplementation(
@@ -158,6 +162,7 @@ describe('useAuth Hook', () => {
         resolveWallet = () => resolve({ address: '0xAbCd123456789012345678901234567890123456' });
       })
     );
+    getSelectedAccount.mockResolvedValue('0xabcd123456789012345678901234567890123456');
 
     axios.get.mockImplementation((url) => {
       if (url.includes('/api/auth/me')) {
@@ -334,5 +339,66 @@ describe('useAuth Hook', () => {
     await waitFor(() => {
       expect(screen.getByTestId('user')).toHaveTextContent('null');
     });
+  });
+
+  it('aborts login when selected account differs before signing', async () => {
+    const axios = (await import('axios')).default;
+    const { getSelectedAccount, signMessage } = await import('@/utils/web3Service');
+
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/api/auth/me')) return Promise.reject({ response: { status: 401 } });
+      if (url.includes('/api/auth/nonce')) return Promise.resolve({ data: { nonce: 'nonce-1' } });
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+    // Account switches after connect/nonce, before sign.
+    getSelectedAccount.mockResolvedValue('0xdifferentaccount');
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('done'));
+    screen.getByTestId('login').click();
+
+    await waitFor(() => {
+      expect(signMessage).not.toHaveBeenCalled();
+    });
+    const verifyCalls = axios.post.mock.calls.filter(([url]) => url.includes('/api/auth/verify'));
+    expect(verifyCalls).toHaveLength(0);
+    expect(screen.getByTestId('user')).toHaveTextContent('null');
+  });
+
+  it('passes the connected address to signMessage to prevent account mismatch', async () => {
+    const axios = (await import('axios')).default;
+    const { connectWallet, signMessage, getSelectedAccount } = await import('@/utils/web3Service');
+    const expected = '0xabcd123456789012345678901234567890123456';
+    connectWallet.mockResolvedValue({ address: '0xAbCd123456789012345678901234567890123456' });
+    getSelectedAccount.mockResolvedValue(expected);
+
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/api/auth/me')) return Promise.reject({ response: { status: 401 } });
+      if (url.includes('/api/auth/nonce')) return Promise.resolve({ data: { nonce: 'nonce-2' } });
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+    axios.post.mockResolvedValue({
+      data: { user: { id: '1', role: 'user', wallet_address: expected } },
+    });
+
+    render(
+      <AuthProvider>
+        <TestComponent />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('done'));
+    screen.getByTestId('login').click();
+
+    await waitFor(() => {
+      expect(signMessage).toHaveBeenCalled();
+    });
+    const [, signedAddress] = signMessage.mock.calls[0];
+    expect(signedAddress).toBe(expected);
   });
 });

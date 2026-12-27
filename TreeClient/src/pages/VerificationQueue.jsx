@@ -195,7 +195,7 @@ export default function UnifiedVerificationHub() {
         </div>
 
         <div className="flex flex-col xl:flex-row items-center gap-6">
-            <div className="flex items-center gap-1 bg-white border border-eco-border p-1.5 rounded-[2rem] w-full xl:w-auto shadow-sm flex-wrap">
+            <div className="flex items-center gap-1 bg-eco-bg border border-eco-border p-1.5 rounded-[2rem] w-full xl:w-auto shadow-sm flex-wrap">
                 {AUDIT_STATUSES.map(stat => (
                     <button
                         key={stat.id}
@@ -215,14 +215,14 @@ export default function UnifiedVerificationHub() {
                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                 <Input 
                     placeholder="Search by Tree ID, Species or Wallet..."
-                    className="h-16 pl-14 bg-white border-eco-border focus:bg-white focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20 rounded-[2rem] shadow-sm text-sm"
+                    className="h-16 pl-14 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20 rounded-[2rem] shadow-sm text-sm"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
             </div>
         </div>
 
-        <div className="bg-white rounded-[3rem] shadow-sm overflow-hidden border border-eco-border min-h-[500px]">
+        <div className="bg-eco-bg rounded-[3rem] shadow-sm overflow-hidden border border-eco-border min-h-[500px]">
             <Table>
                 <TableHeader>
                     <TableRow className="bg-eco-tint/60 hover:bg-eco-tint/60 border-b border-eco-border">
@@ -406,7 +406,7 @@ export default function UnifiedVerificationHub() {
               <motion.div 
                 initial={{ scale: 0.9, y: 30 }}
                 animate={{ scale: 1, y: 0 }}
-                className="bg-white rounded-[3rem] w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border border-eco-border"
+                className="bg-eco-bg rounded-[3rem] w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border border-eco-border"
                 onClick={e => e.stopPropagation()}
               >
                  <div className="flex-1 overflow-y-auto">

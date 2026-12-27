@@ -228,7 +228,7 @@ export default function RedesignedPlantTree() {
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full bg-white rounded-3xl p-10 shadow-xl border border-eco-border text-center"
+          className="max-w-md w-full bg-eco-bg rounded-3xl p-10 shadow-xl border border-eco-border text-center"
         >
           <div className="w-20 h-20 bg-eco-deep rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10 text-eco-lime" />
@@ -306,7 +306,7 @@ export default function RedesignedPlantTree() {
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
                   i < step ? 'bg-eco-deep text-eco-lime' :
                   i === step ? 'bg-eco-lime text-eco-deep border-2 border-eco-deep' :
-                  'bg-white text-eco-muted border border-eco-border'
+                  'bg-eco-bg text-eco-muted border border-eco-border'
                 }`}>
                   {i < step ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
                 </div>
@@ -316,7 +316,7 @@ export default function RedesignedPlantTree() {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-8 shadow-sm border border-eco-border">
+        <form onSubmit={handleSubmit} className="bg-eco-bg rounded-3xl p-8 shadow-sm border border-eco-border">
           <div className="mb-6">
             <h2 className="text-xl font-bold text-eco-ink">{stepMeta.title}</h2>
             <p className="text-sm text-eco-muted">{stepMeta.subtitle}</p>
@@ -333,14 +333,14 @@ export default function RedesignedPlantTree() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                   <Input
                     placeholder="Search or type a tree name..."
-                    className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl transition-all"
+                    className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl transition-all"
                     value={searchTerm}
                     onChange={handleCustomSpecies}
                     onFocus={() => setShowSuggestions(true)}
                   />
                 </div>
                 {showSuggestions && (
-                  <div className="absolute z-50 left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-eco-border max-h-60 overflow-y-auto p-2">
+                  <div className="absolute z-50 left-0 right-0 mt-2 bg-eco-bg rounded-xl shadow-2xl border border-eco-border max-h-60 overflow-y-auto p-2">
                     {filteredSpecies.length > 0 ? (
                       filteredSpecies.map(s => (
                         <button
@@ -374,7 +374,7 @@ export default function RedesignedPlantTree() {
                 </Label>
                 <Input
                   placeholder="E.g. My Favorite Mango Tree"
-                  className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                  className="h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                   value={formData.tree_name}
                   onChange={(e) => setFormData(p => ({ ...p, tree_name: e.target.value }))}
                 />
@@ -387,7 +387,7 @@ export default function RedesignedPlantTree() {
                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       type="date"
-                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                       value={formData.planted_date}
                       onChange={(e) => setFormData(p => ({ ...p, planted_date: e.target.value }))}
                     />
@@ -399,7 +399,7 @@ export default function RedesignedPlantTree() {
                   <Input
                     type="number"
                     min="0"
-                    className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                    className="h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                     value={formData.estimated_age}
                     onChange={(e) => setFormData(p => ({ ...p, estimated_age: e.target.value }))}
                   />
@@ -409,7 +409,7 @@ export default function RedesignedPlantTree() {
               <div>
                 <Label className="text-sm font-medium text-eco-ink mb-2 block">Health</Label>
                 <select
-                  className="w-full h-12 bg-eco-bg border border-eco-border rounded-xl px-4 text-sm font-medium text-eco-ink outline-none focus:bg-white focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20 transition-all"
+                  className="w-full h-12 bg-eco-bg border border-eco-border rounded-xl px-4 text-sm font-medium text-eco-ink outline-none focus:bg-eco-bg focus:border-eco-deep focus:ring-2 focus:ring-eco-deep/20 transition-all"
                   value={formData.health_status}
                   onChange={(e) => setFormData(p => ({ ...p, health_status: e.target.value }))}
                 >
@@ -434,7 +434,7 @@ export default function RedesignedPlantTree() {
                 <Label className="text-sm font-medium text-eco-ink mb-2 block">Area / Location Name</Label>
                 <Input
                   placeholder="E.g. Backyard, City Park, Street 5..."
-                  className="h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                  className="h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                   value={formData.location_name}
                   onChange={(e) => setFormData(p => ({ ...p, location_name: e.target.value }))}
                 />
@@ -458,7 +458,7 @@ export default function RedesignedPlantTree() {
                     <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       placeholder="Latitude"
-                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                       value={formData.latitude}
                       readOnly
                     />
@@ -467,7 +467,7 @@ export default function RedesignedPlantTree() {
                     <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-eco-muted" />
                     <Input
                       placeholder="Longitude"
-                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-white focus:border-eco-deep rounded-xl"
+                      className="pl-12 h-12 bg-eco-bg border-eco-border focus:bg-eco-bg focus:border-eco-deep rounded-xl"
                       value={formData.longitude}
                       readOnly
                     />
@@ -596,7 +596,7 @@ export default function RedesignedPlantTree() {
           <Globe className="w-4 h-4" /> Technical Details (for advanced users)
         </button>
         {showTech && (
-          <div className="mt-3 bg-white rounded-2xl p-6 border border-eco-border text-sm space-y-2">
+          <div className="mt-3 bg-eco-bg rounded-2xl p-6 border border-eco-border text-sm space-y-2">
             <p className="text-eco-ink">
               Your tree is recorded securely and given a unique token, with your photo stored on IPFS.
               You don't need to understand these details to use EcoChain.

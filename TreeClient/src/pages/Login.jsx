@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ShieldCheck, Wallet, Loader2, ArrowRight, TreePine } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ShieldCheck, Wallet, Loader2, ArrowRight, Leaf, ExternalLink } from "lucide-react";
 import { useAuth } from "../hooks/authContext";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
+import { Link, useNavigate } from "react-router-dom";
+// Native button used for the primary CTA to keep styling precise.
 
 const AUTH_ERROR_MESSAGES = {
   domain_mismatch: "Sign-in domain does not match server configuration. Check VITE_SIWE_DOMAIN / SIWE_DOMAIN.",
@@ -35,7 +35,11 @@ export default function Login() {
   const navigate = useNavigate();
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState("");
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   const connectingRef = useRef(false);
+  const videoRef = useRef(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     // After session verification completes, send authenticated users to dashboard.
@@ -43,6 +47,13 @@ export default function Login() {
       navigate("/dashboard", { replace: true });
     }
   }, [loading, user, navigate]);
+
+  useEffect(() => {
+    // Respect reduced motion: show poster/static frame instead of autoplay video.
+    if (reduceMotion && videoRef.current) {
+      videoRef.current.pause();
+    }
+  }, [reduceMotion]);
 
   const handleConnect = async () => {
     if (connectingRef.current) return;
@@ -64,77 +75,183 @@ export default function Login() {
   const backendUnavailable = !loading && !user && (authError === 'timeout' || authError === 'unavailable');
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-eco-deep text-white overflow-hidden relative">
-      {/* Background Gradients */}
-      <div className="absolute top-0 left-0 w-full h-full">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-eco-deep-hover/50 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-eco-lime/10 blur-[120px] rounded-full" />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 w-full max-w-md p-8 bg-eco-bg text-eco-ink border border-eco-border rounded-[2.5rem] shadow-2xl"
-      >
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-eco-deep rounded-3xl mb-6 ring-2 ring-eco-lime/60 shadow-lg">
-            <TreePine className="w-10 h-10 text-eco-lime" />
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight text-eco-deep mb-3">EcoChain</h1>
-          <p className="text-eco-muted text-lg">Tree Plantation & Carbon Credit Accountability</p>
-        </div>
-
-        <div className="space-y-4">
-          <Button
-            onClick={handleConnect}
-            disabled={isConnecting}
-            className="w-full h-16 bg-eco-lime hover:bg-eco-lime/90 text-eco-deep font-bold text-lg rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-[0.98]"
+    <div className="min-h-screen bg-[#F4F8F2] text-[#092F21] lg:grid lg:grid-cols-[58%_42%]">
+      {/* Left: cinematic visual */}
+      <section className="relative min-h-[42vh] overflow-hidden bg-[#003D29] lg:min-h-screen">
+        {!videoFailed && (
+          <video
+            ref={videoRef}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+            muted
+            autoPlay={!reduceMotion}
+            playsInline
+            preload="metadata"
+            poster="/media/ecochain-login-poster.jpg"
+            onLoadedData={() => setVideoReady(true)}
+            onError={() => setVideoFailed(true)}
+            aria-hidden="true"
           >
-            {isConnecting ? (
-              <Loader2 className="w-6 h-6 animate-spin" />
-            ) : (
-              <>
-                <Wallet className="w-6 h-6" />
-                Connect MetaMask
-              </>
-            )}
-          </Button>
+            <source src="/media/ecochain-login.mp4" type="video/mp4" />
+          </video>
+        )}
 
-          {backendUnavailable && !error && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="p-4 bg-amber-50 border border-amber-300/60 rounded-xl text-amber-800 text-sm text-center"
-            >
-              Backend server is unavailable right now. You can still try connecting, or retry in a moment.
-            </motion.div>
-          )}
+        {/* Fallback / poster base */}
+        <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_#176B46_0%,_#003D29_55%,_#001f14_100%)] ${videoReady && !videoFailed ? 'opacity-0' : 'opacity-100'} transition-opacity duration-700`} aria-hidden="true">
+          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(150,246,92,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(150,246,92,0.18) 1px, transparent 1px)', backgroundSize: '56px 56px' }} />
+          <div className="absolute bottom-0 left-0 right-0 h-2/3 bg-[linear-gradient(to_top,rgba(0,20,12,0.55),transparent)]" />
+        </div>
 
-          {error && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="p-4 bg-red-50 border border-eco-danger/40 rounded-xl text-eco-danger-text text-sm text-center"
-            >
-              {error}
-            </motion.div>
-          )}
+        {/* Overlay for readability */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#003D29]/70 via-[#003D29]/35 to-[#003D29]/20" aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#001a10]/80 via-[#003D29]/10 to-[#003D29]/30" aria-hidden="true" />
 
-          <div className="pt-6 flex items-center justify-center gap-6 text-eco-muted">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-semibold">
-              <ShieldCheck className="w-4 h-4 text-eco-link" /> Secure
+        {/* Subtle technical grid */}
+        <div className="pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true"
+          style={{ backgroundImage: 'linear-gradient(rgba(220,233,223,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(220,233,223,0.35) 1px, transparent 1px)', backgroundSize: '88px 88px' }} />
+        <div className="pointer-events-none absolute right-8 top-8 hidden text-[10px] font-semibold uppercase tracking-[0.28em] text-[#DCE9DF]/60 lg:block" aria-hidden="true">
+          11.0150° N / 76.9663° E
+        </div>
+
+        <div className="relative z-10 flex h-full min-h-[42vh] flex-col justify-between p-6 sm:p-8 lg:min-h-screen lg:p-12">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#96F65C]/15 ring-1 ring-[#96F65C]/40 backdrop-blur-sm">
+              <Leaf className="h-5 w-5 text-[#96F65C]" />
             </div>
-            <div className="h-4 w-[1px] bg-eco-border" />
-            <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-semibold">
-              <ArrowRight className="w-4 h-4 text-eco-link" /> Web3 Native
+            <div>
+              <p className="text-base font-semibold tracking-tight text-[#F4F8F2]">EcoChain</p>
+              <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#96F65C]/90">Climate verification</p>
+            </div>
+          </div>
+
+          <div className="max-w-xl pb-2 lg:pb-8">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#DCE9DF]/20 bg-[#003D29]/30 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#DCE9DF]/85 backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#96F65C]" />
+              Verifiable reforestation
+            </p>
+            <h2 className="text-3xl font-semibold leading-[1.08] tracking-tight text-[#F4F8F2] sm:text-4xl lg:text-5xl">
+              Every tree has a story.
+              <span className="mt-1 block text-[#96F65C]">Make it verifiable.</span>
+            </h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-[#DCE9DF]/82 sm:text-base">
+              Plant. Verify. Track. Restore.
+            </p>
+            <div className="mt-8 hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.18em] text-[#DCE9DF]/60 sm:flex">
+              <span>Field record</span>
+              <span className="h-px w-8 bg-[#DCE9DF]/25" />
+              <span>On-chain proof</span>
+              <span className="h-px w-8 bg-[#DCE9DF]/25" />
+              <span>Restoration</span>
             </div>
           </div>
         </div>
+      </section>
 
-        <p className="mt-10 text-center text-sm text-eco-muted">
-          New to Web3? <a href="https://metamask.io" target="_blank" className="text-eco-link font-semibold hover:underline">Get MetaMask</a>
-        </p>
-      </motion.div>
+      {/* Right: auth workspace */}
+      <section className="flex min-h-[58vh] flex-col justify-center bg-[#F4F8F2] px-6 py-10 sm:px-10 lg:min-h-screen lg:px-16 xl:px-20">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
+          className="mx-auto w-full max-w-md"
+        >
+          <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#176B46]">
+            Secure workspace access
+          </p>
+          <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight text-[#092F21] sm:text-5xl">
+            Grow with purpose.
+          </h1>
+          <p className="mt-5 max-w-sm text-base leading-7 text-[#526B5D]">
+            Connect your wallet to access your environmental workspace.
+          </p>
+
+          <div className="mt-10 space-y-5">
+            <button
+              type="button"
+              onClick={handleConnect}
+              disabled={isConnecting}
+              className="group flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#96F65C] px-6 text-base font-semibold text-[#003D29] shadow-[0_1px_2px_rgba(0,61,41,0.06)] transition-colors duration-200 hover:bg-[#8eea57] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#176B46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F2] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isConnecting ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <>
+                  <Wallet className="h-5 w-5" />
+                  Connect MetaMask
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </>
+              )}
+            </button>
+
+            <div className="flex items-center justify-between gap-4 text-xs text-[#526B5D]">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#176B46] opacity-30" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#176B46]" />
+                </span>
+                <span className="font-medium">Ethereum Sepolia</span>
+              </div>
+              <span className="font-mono text-[11px] tracking-wide text-[#526B5D]/80">Chain ID 11155111</span>
+            </div>
+
+            {backendUnavailable && !error && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800"
+                role="status"
+              >
+                Backend server is unavailable right now. You can still try connecting, or retry in a moment.
+              </motion.div>
+            )}
+
+            {error && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="rounded-2xl border border-eco-danger/40 bg-red-50 px-4 py-3 text-sm leading-6 text-eco-danger-text"
+                role="alert"
+              >
+                {error}
+              </motion.div>
+            )}
+          </div>
+
+          <div className="mt-10 rounded-2xl border border-[#C3D6C8] bg-[#F4F8F2] p-5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#526B5D]">Authentication</p>
+            <ul className="mt-4 space-y-3 text-sm text-[#092F21]">
+              <li className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#176B46]" />
+                <span><span className="font-medium">Sign-In with Ethereum</span> <span className="text-[#526B5D]">(EIP-4361)</span></span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#176B46]" />
+                <span><span className="font-medium">Wallet-based authentication</span> <span className="text-[#526B5D]">— no password</span></span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Leaf className="mt-0.5 h-4 w-4 shrink-0 text-[#176B46]" />
+                <span><span className="font-medium">No gas fees</span> <span className="text-[#526B5D]">for signing in</span></span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="mt-10 flex items-center justify-between gap-4 border-t border-[#C3D6C8] pt-6 text-sm">
+            <Link to="/about" className="inline-flex items-center gap-2 font-medium text-[#176B46] transition-colors duration-200 hover:text-[#003D29]">
+              About EcoChain
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <p className="text-[#526B5D]">
+              New to Web3?{' '}
+              <a href="https://metamask.io" target="_blank" rel="noreferrer" className="font-medium text-[#176B46] underline decoration-[#C3D6C8] underline-offset-4 transition-colors duration-200 hover:text-[#003D29]">
+                Get MetaMask
+              </a>
+            </p>
+          </div>
+
+          <p className="mt-10 text-[11px] tracking-[0.08em] text-[#526B5D]/80">
+            Open source · Testnet prototype
+          </p>
+        </motion.div>
+      </section>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export default function ExplorePage() {
             </button>
             <button
               onClick={() => window.location.reload()}
-              className="flex items-center justify-center gap-2 px-8 py-4 bg-white border border-eco-deep text-eco-deep font-black rounded-3xl uppercase tracking-widest text-sm hover:bg-eco-deep-hover transition"
+              className="flex items-center justify-center gap-2 px-8 py-4 bg-eco-bg border border-eco-deep text-eco-deep font-black rounded-3xl uppercase tracking-widest text-sm hover:bg-eco-deep-hover transition"
             >
               Retry
             </button>

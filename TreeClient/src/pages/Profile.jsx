@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import CreditBalanceCard from '@/components/marketplace/CreditBalanceCard';
 
 const ImpactMetric = ({ label, value, subLabel, icon: Icon, color }) => (
-    <div className="bg-eco-tint border border-eco-border p-6 rounded-3xl group hover:bg-white hover:shadow-xl transition-all duration-500">
+    <div className="bg-eco-tint border border-eco-border p-6 rounded-3xl group hover:bg-eco-bg hover:shadow-xl transition-all duration-500">
         <div className={`w-12 h-12 rounded-2xl bg-${color}-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
             <Icon className={`w-6 h-6 text-${color}-600`} />
         </div>
@@ -139,7 +139,7 @@ const Profile = () => {
                         Active Listings: <span className="text-eco-lime">{balance?.currently_listed?.toFixed(2) || '0.00'}</span>
                     </div>
                     {onSepolia && (
-                        <div className="flex items-center gap-2 px-4 py-2 bg-white border border-eco-border rounded-xl text-eco-link text-[10px] font-black uppercase" title="Balance in your connected wallet">
+                        <div className="flex items-center gap-2 px-4 py-2 bg-eco-bg border border-eco-border rounded-xl text-eco-link text-[10px] font-black uppercase" title="Balance in your connected wallet">
                             On-chain: {web3Data.ecoBalance} ECO
                         </div>
                     )}
@@ -185,7 +185,7 @@ const Profile = () => {
 
           {/* Sidebar / Certificate */}
           <div className="space-y-10">
-            <div className="bg-white border border-eco-border rounded-[3rem] p-10 shadow-sm">
+            <div className="bg-eco-bg border border-eco-border rounded-[3rem] p-10 shadow-sm">
                 <div className="flex flex-col items-center text-center mb-8">
                     <div className="w-20 h-20 bg-eco-tint rounded-3xl flex items-center justify-center shadow-sm mb-6 border border-eco-border">
                         <Award className="w-10 h-10 text-eco-deep" />

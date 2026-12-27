@@ -166,7 +166,7 @@ export default function TreeDetails() {
 
         {/* Lifecycle */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-          className="bg-white rounded-3xl p-8 border border-eco-border shadow-sm">
+          className="bg-eco-bg rounded-3xl p-8 border border-eco-border shadow-sm">
           <div className="flex items-center gap-2 mb-6">
             <div className="p-2 bg-eco-tint border border-eco-border rounded-xl"><Activity className="w-5 h-5 text-eco-link" /></div>
             <div>
@@ -234,7 +234,7 @@ export default function TreeDetails() {
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Tree details */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            className="bg-white rounded-3xl p-8 border border-eco-border shadow-sm">
+            className="bg-eco-bg rounded-3xl p-8 border border-eco-border shadow-sm">
             <div className="flex items-center gap-2 mb-6">
               <div className="p-2 bg-eco-tint border border-eco-border rounded-xl"><TreePine className="w-5 h-5 text-eco-link" /></div>
               <h3 className="font-bold text-eco-ink">Tree Details</h3>
@@ -303,9 +303,9 @@ export default function TreeDetails() {
               <h3 className="text-lg font-bold text-eco-danger-text">Environmental Loss</h3>
             </div>
             <div className="grid grid-cols-3 gap-4 text-center">
-              <div className="bg-white border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">CO₂ released</p><p className="font-bold text-eco-danger-text">{loss.co2_lost_kg}kg</p></div>
-              <div className="bg-white border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">O₂ lost</p><p className="font-bold text-eco-danger-text">{loss.oxygen_lost_kg}kg</p></div>
-              <div className="bg-white border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">Replacement trees needed</p><p className="font-bold text-eco-warn-text">{loss.replacement_trees_needed}</p></div>
+              <div className="bg-eco-bg border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">CO₂ released</p><p className="font-bold text-eco-danger-text">{loss.co2_lost_kg}kg</p></div>
+              <div className="bg-eco-bg border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">O₂ lost</p><p className="font-bold text-eco-danger-text">{loss.oxygen_lost_kg}kg</p></div>
+              <div className="bg-eco-bg border border-eco-border rounded-xl p-4"><p className="text-xs text-eco-muted">Replacement trees needed</p><p className="font-bold text-eco-warn-text">{loss.replacement_trees_needed}</p></div>
             </div>
             <button onClick={() => navigate('/debt')} className="mt-4 w-full h-11 bg-eco-danger text-white rounded-xl font-medium hover:bg-red-700 transition-colors">
               Manage Replantation
@@ -316,7 +316,7 @@ export default function TreeDetails() {
         {/* Growth update form */}
         <AnimatePresence>
           {showGrowthForm && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="bg-white rounded-3xl p-6 border border-eco-border shadow-sm overflow-hidden">
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="bg-eco-bg rounded-3xl p-6 border border-eco-border shadow-sm overflow-hidden">
               <h3 className="font-bold text-eco-ink mb-4">Update Health & Growth</h3>
               <div className="space-y-4">
                 <div>
@@ -343,7 +343,7 @@ export default function TreeDetails() {
         </AnimatePresence>
 
         {/* Blockchain details — collapsed for beginners */}
-        <div className="bg-white rounded-3xl border border-eco-border shadow-sm">
+        <div className="bg-eco-bg rounded-3xl border border-eco-border shadow-sm">
           <button onClick={() => setShowBlockchain(!showBlockchain)}
             className="w-full flex items-center justify-between p-5 text-left">
             <span className="flex items-center gap-2 text-sm font-medium text-eco-ink"><Link2 className="w-4 h-4 text-eco-link" /> Blockchain Details (for advanced users)</span>

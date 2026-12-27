@@ -30,7 +30,7 @@ export default function TreeCard({ tree, onClick, index = 0 }) {
       transition={{ delay: index * 0.1 }}
       whileHover={{ scale: 1.03, y: -5 }}
       onClick={onClick}
-      className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-eco-border"
+      className="bg-eco-bg rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all cursor-pointer border border-eco-border"
     >
       {/* Tree Image */}
       <div className="relative h-48 bg-gradient-to-br from-eco-deep to-eco-deep-hover">
@@ -152,7 +152,7 @@ export default function TreeCard({ tree, onClick, index = 0 }) {
                 </div>
                 <div className="flex justify-between items-center text-[10px]">
                     <span className="text-eco-ink font-black uppercase">Goal</span>
-                    <span className="text-eco-ink font-black bg-white px-2 py-0.5 rounded border border-eco-danger/30">
+                    <span className="text-eco-ink font-black bg-eco-bg px-2 py-0.5 rounded border border-eco-danger/30">
                         {tree.tree_cut_report?.required_trees || 0} Trees Required
                     </span>
                 </div>

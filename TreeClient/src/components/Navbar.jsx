@@ -93,7 +93,7 @@ const Navbar = () => {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="absolute right-0 mt-3 w-80 bg-white border border-eco-border rounded-3xl shadow-2xl overflow-hidden z-50 pointer-events-auto"
+              className="absolute right-0 mt-3 w-80 bg-eco-bg border border-eco-border rounded-3xl shadow-2xl overflow-hidden z-50 pointer-events-auto"
             >
               <div className="p-5 border-b border-eco-border flex items-center justify-between">
                 <div>

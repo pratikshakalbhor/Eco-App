@@ -115,14 +115,14 @@ export default function Marketplace() {
                     placeholder="Search credits by species..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full h-16 pl-14 pr-8 bg-white rounded-2xl border border-eco-border focus:ring-4 ring-eco-deep/10 focus:border-eco-deep transition-all font-bold text-eco-ink outline-none"
+                    className="w-full h-16 pl-14 pr-8 bg-eco-bg rounded-2xl border border-eco-border focus:ring-4 ring-eco-deep/10 focus:border-eco-deep transition-all font-bold text-eco-ink outline-none"
                 />
             </div>
             
             <div className="flex items-center gap-4 w-full md:w-auto">
                 <Button 
                     variant="outline" 
-                    className="h-16 px-8 rounded-2xl border-eco-border bg-white gap-3 font-black uppercase text-[10px] tracking-widest text-eco-ink hover:bg-eco-tint"
+                    className="h-16 px-8 rounded-2xl border-eco-border bg-eco-bg gap-3 font-black uppercase text-[10px] tracking-widest text-eco-ink hover:bg-eco-tint"
                 >
                     <Filter className="w-4 h-4" />
                     Filters
@@ -182,7 +182,7 @@ export default function Marketplace() {
                     key="history"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="bg-white rounded-[3rem] p-10 border border-eco-border shadow-sm"
+                    className="bg-eco-bg rounded-[3rem] p-10 border border-eco-border shadow-sm"
                 >
                     <div className="flex justify-between items-center mb-10">
                         <h3 className="text-2xl font-black text-eco-ink tracking-tight">Your Transactions</h3>
@@ -255,7 +255,7 @@ const STAT_TONES = {
 };
 
 const StatSmall = ({ label, value, icon: Icon, color }) => (
-    <div className="bg-white p-6 rounded-3xl border border-eco-border shadow-sm flex items-center gap-4 group hover:border-eco-link/40 transition-all">
+    <div className="bg-eco-bg p-6 rounded-3xl border border-eco-border shadow-sm flex items-center gap-4 group hover:border-eco-link/40 transition-all">
         <div className={`w-12 h-12 ${STAT_TONES[color] || STAT_TONES.emerald} rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
             <Icon className="w-5 h-5" />
         </div>
