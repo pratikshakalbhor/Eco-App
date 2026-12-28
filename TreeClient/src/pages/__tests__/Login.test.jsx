@@ -77,7 +77,7 @@ describe('Login Page', () => {
     });
   });
 
-  it('shows clear connection error when backend is unavailable', () => {
+  it('shows a session-timeout message when backend session check times out', () => {
     mockAuthState.loading = false;
     mockAuthState.user = null;
     mockAuthState.authError = 'timeout';
@@ -88,9 +88,49 @@ describe('Login Page', () => {
       </MemoryRouter>
     );
 
+    expect(screen.getByText(/session check timed out/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /connect metamask/i })).toBeInTheDocument();
+  });
+
+  it('shows clear connection error when backend is unavailable', () => {
+    mockAuthState.loading = false;
+    mockAuthState.user = null;
+    mockAuthState.authError = 'unavailable';
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
     expect(screen.getByText(/backend server is unavailable/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /connect metamask/i })).toBeInTheDocument();
   });
+
+  it('hides session-check alert while MetaMask connection is in progress', async () => {
+    mockAuthState.loading = false;
+    mockAuthState.user = null;
+    mockAuthState.authError = 'timeout';
+    let resolveLogin;
+    mockLogin.mockImplementation(() => new Promise((resolve) => { resolveLogin = resolve; }));
+
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/session check timed out/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /connect metamask/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/session check timed out/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button')).toBeDisabled();
+    });
+
+    resolveLogin();
+  });
+
 
   it('invokes login once even on rapid double-click under StrictMode', async () => {
     let resolveLogin;

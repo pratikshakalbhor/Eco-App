@@ -91,7 +91,11 @@ export default function Login() {
     }
   };
 
-  const backendUnavailable = !loading && !user && (authError === 'timeout' || authError === 'unavailable');
+  const backendUnavailable = !isConnecting && !loading && !user && (authError === 'timeout' || authError === 'unavailable');
+  const backendUnavailableMessage =
+    authError === 'timeout'
+      ? "Session check timed out. You can still connect your wallet to sign in."
+      : "Backend server is unavailable right now. You can still try connecting, or retry in a moment.";
 
   return (
     <div className="min-h-screen bg-[#F4F8F2] text-[#092F21] lg:grid lg:grid-cols-[58%_42%]">
@@ -219,7 +223,7 @@ export default function Login() {
                 className="rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800"
                 role="status"
               >
-                Backend server is unavailable right now. You can still try connecting, or retry in a moment.
+                {backendUnavailableMessage}
               </motion.div>
             )}
 

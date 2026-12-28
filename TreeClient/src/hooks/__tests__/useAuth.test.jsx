@@ -401,4 +401,62 @@ describe('useAuth Hook', () => {
     const [, signedAddress] = signMessage.mock.calls[0];
     expect(signedAddress).toBe(expected);
   });
+
+  it('does not let a session-timeout auth check overwrite an active login', async () => {
+    const axios = (await import('axios')).default;
+    const { connectWallet, signMessage, getSelectedAccount } = await import('@/utils/web3Service');
+
+    function AuthState() {
+      const auth = useAuth();
+      return (
+        <div>
+          <span data-testid="loading">{auth.loading ? 'loading' : 'done'}</span>
+          <span data-testid="user">{auth.user ? auth.user.role : 'null'}</span>
+          <span data-testid="authError">{auth.authError || 'none'}</span>
+          <button data-testid="login" onClick={() => auth.login().catch(() => {})}>Login</button>
+        </div>
+      );
+    }
+
+    let rejectMe;
+    const mePromise = new Promise((_, reject) => { rejectMe = reject; });
+    connectWallet.mockResolvedValue({ address: '0xAbCd123456789012345678901234567890123456' });
+    getSelectedAccount.mockResolvedValue('0xabcd123456789012345678901234567890123456');
+    signMessage.mockResolvedValue('0xsig');
+
+    axios.get.mockImplementation((url) => {
+      if (url.includes('/api/auth/me')) return mePromise;
+      if (url.includes('/api/auth/nonce')) return Promise.resolve({ data: { nonce: 'nonce-login' } });
+      return Promise.reject(new Error(`unexpected url: ${url}`));
+    });
+    axios.post.mockResolvedValue({
+      data: { user: { id: '1', role: 'user', wallet_address: '0xabcd123456789012345678901234567890123456' } },
+    });
+
+    render(
+      <AuthProvider>
+        <AuthState />
+      </AuthProvider>
+    );
+
+    // Initial session check is still pending.
+    expect(screen.getByTestId('loading')).toHaveTextContent('loading');
+
+    // Start login while /me is pending.
+    screen.getByTestId('login').click();
+
+    await waitFor(() => {
+      expect(connectWallet).toHaveBeenCalled();
+      expect(screen.getByTestId('authError')).toHaveTextContent('none');
+    });
+
+    // Stale session check times out during active login; must not surface backend-unavailable state.
+    rejectMe({ code: 'ECONNABORTED', message: 'timeout of 8000ms exceeded' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('user');
+      expect(screen.getByTestId('loading')).toHaveTextContent('done');
+      expect(screen.getByTestId('authError')).toHaveTextContent('none');
+    });
+  });
 });

@@ -19,6 +19,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null); // null | 'timeout' | 'unauthorized' | 'unavailable'
   const loginInFlightRef = useRef(null);
+  const loginActiveRef = useRef(false);
   const authRequestIdRef = useRef(0);
 
   useEffect(() => {
@@ -53,6 +54,13 @@ export const AuthProvider = ({ children }) => {
     }
 
     const pendingLogin = (async () => {
+      // Mark login active and invalidate any in-flight session check so a slow/timeout
+      // /api/auth/me response cannot overwrite the active MetaMask auth attempt.
+      loginActiveRef.current = true;
+      authRequestIdRef.current += 1;
+      setAuthError(null);
+      setLoading(false);
+
       let expectedAddress = null;
       let accountChanged = false;
       const unsubscribe = onAccountsChanged((accounts) => {
@@ -115,6 +123,7 @@ export const AuthProvider = ({ children }) => {
         throw error;
       } finally {
         unsubscribe?.();
+        loginActiveRef.current = false;
         loginInFlightRef.current = null;
       }
     })();
@@ -137,28 +146,30 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const checkAuth = useCallback(async () => {
+    // Avoid background session checks during an active MetaMask/login attempt.
+    if (loginActiveRef.current) return;
     const requestId = ++authRequestIdRef.current;
     try {
       const { data } = await axios.get(`${API_URL}/api/auth/me`, {
         timeout: AUTH_CHECK_TIMEOUT_MS,
       });
       // Ignore stale response if a newer auth transition happened.
-      if (requestId !== authRequestIdRef.current) return;
+      if (requestId !== authRequestIdRef.current || loginActiveRef.current) return;
       setUser(data || null);
       setAuthError(null);
     } catch (error) {
-      if (requestId !== authRequestIdRef.current) return;
+      if (requestId !== authRequestIdRef.current || loginActiveRef.current) return;
       // Keep user null on any failure (401, timeout, network, 5xx).
       // This never grants protected access and allows public pages to render.
       setUser(null);
       if (isTimeoutError(error)) {
         setAuthError('timeout');
-        console.warn('Auth check timed out; backend may be unavailable.');
+        console.warn('Auth check timed out; session status unknown.');
       } else if (error?.response?.status === 401) {
         setAuthError('unauthorized');
       } else {
         setAuthError('unavailable');
-        console.warn('Auth check failed; treating as unauthenticated.', error?.message || error);
+        console.warn('Auth check failed; treating as unauthenticated.');
       }
     } finally {
       if (requestId === authRequestIdRef.current) {

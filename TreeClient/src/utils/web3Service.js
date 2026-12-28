@@ -130,11 +130,11 @@ export const ensureSepolia = async () => {
  * Connect MetaMask wallet. Returns { address, signer, provider }.
  */
 export const connectWallet = async () => {
-  console.log("Checking for window.ethereum...");
+  if (import.meta.env.DEV) console.debug("Checking for injected wallet provider...");
   const eth = await waitForEthereum();
 
   if (!eth) {
-    console.error("window.ethereum is undefined");
+    if (import.meta.env.DEV) console.debug("No injected wallet provider detected.");
     throw new Error("MetaMask is not detected. Please install the extension.");
   }
 
@@ -144,9 +144,8 @@ export const connectWallet = async () => {
     // Ensure Sepolia network before connecting
     await ensureSepolia();
 
-    console.log("Requesting accounts...");
     const accounts = await provider.request({ method: "eth_requestAccounts" });
-    console.log("Accounts received:", accounts);
+    if (import.meta.env.DEV) console.debug("Wallet account access granted.");
 
     const ethersProvider = new ethers.BrowserProvider(provider);
     const selectedAddress = accounts[0]?.toLowerCase();
@@ -157,7 +156,7 @@ export const connectWallet = async () => {
     }
     return { address: selectedAddress, signer, provider: ethersProvider };
   } catch (error) {
-    console.error("Wallet connection error:", error);
+    console.error("Wallet connection failed:", error?.message || error);
     if (error.code === 4001) {
       throw new Error("Connection request was rejected. Please connect your wallet.");
     }
